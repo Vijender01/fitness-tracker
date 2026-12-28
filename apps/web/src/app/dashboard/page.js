@@ -8,16 +8,19 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  async function addWater(ml){const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml})});const j=await r.json();setD({...d,waterMl:j.waterMl});}
  async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setD({...d,ai:j.ai||d.ai});setBusy(false);}
  async function addWeight(){await fetch('/api/weight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weightKg:w})});location.reload();}
- return(<div><h1>Today</h1>
+ const goalPct=Math.round((pct(d.calories,p.calories)+pct(d.protein,p.proteinG)+pct(d.waterMl,p.waterMl))/3);
+ return(<div><p className="muted" style={{marginBottom:0}}>Hello 👋</p><h1 style={{marginTop:2}}>Today's progress</h1>
+ <div className="card"><div className="ringwrap"><div className="ring" style={{background:`conic-gradient(var(--accent) ${goalPct}%, var(--ring-track) 0)`}}><div className="ringinner">{goalPct}%</div></div>
+ <div><span className="pill">Daily goal</span><p className="muted">Calories, protein and water combined.<br/>Keep going — small steps daily 💪</p></div></div></div>
  <div className="grid">
   <div className="card"><div className="muted">Calories</div><div className="big">{d.calories} / {p.calories}</div><div className="bar"><div style={{width:pct(d.calories,p.calories)+'%'}}/></div></div>
   <div className="card"><div className="muted">Protein</div><div className="big">{d.protein}g / {p.proteinG}g</div><div className="bar"><div style={{width:pct(d.protein,p.proteinG)+'%'}}/></div></div>
   <div className="card"><div className="muted">Water</div><div className="big">{(d.waterMl/1000).toFixed(2)}L / {(p.waterMl/1000).toFixed(1)}L</div><div className="bar"><div style={{width:pct(d.waterMl,p.waterMl)+'%'}}/></div>
   <div className="row"><button onClick={()=>addWater(250)}>+250ml</button><button className="ghost" onClick={()=>addWater(500)}>+500ml</button></div></div>
  </div>
- <div className="card"><h2>Today's workout: {day.title} <span className="muted">({p.workoutTime})</span></h2>
+ <div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>Today's workout</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>
  {day.exercises.map(e=><p key={e.name}>{e.name} — {e.sets} × {e.reps} · rest {e.restSec}s{d.recommendations?.[e.name]?` · 🎯 ${d.recommendations[e.name].weightKg} kg`:''}</p>)}
- <a href="/workout"><button className="bigbtn">▶ Start Workout</button></a></div>
+ <a href="/workout"><button className="bigbtn" style={{background:"#fff",color:"#221c35"}}>▶ Start Workout</button></a></div>
  <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback'})</span></h2>
  <p><a href="/settings">{d.ai?.own?'Change model':'Use your own AI account'}</a></p>
  {d.ai?.lastError&&<p style={{color:'#f87171'}}>{d.ai.lastError} <a href="/settings">Fix in Settings</a></p>}

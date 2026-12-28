@@ -8,7 +8,7 @@ export default function Home(){const r=useRouter();const[mode,setMode]=useState(
   const j=await res.json();if(!res.ok)return setErr(j.error||'Failed');
   if(j.needsVerification){setInfo(j.message);setMode('login');return;}
   r.push(j.user.profile?'/dashboard':'/onboarding');}
- return(<div><h1>FitTrack 💪</h1><p className="muted">Personalised workout, food and water tracking — with rest timers that learn from your training.</p>
+ return(<div><div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>Your AI fitness coach</span><h1>FitTrack 💪</h1><p className="muted">Personalised workout, food and water tracking — guided sets, smart rest timers and weight recommendations that learn from your training.</p></div>
  <div className="card"><div className="row"><button className={mode==='login'?'':'ghost'} onClick={()=>setMode('login')}>Login</button>
  <button className={mode==='signup'?'':'ghost'} onClick={()=>setMode('signup')}>Sign up</button></div>
  <form onSubmit={submit}>{mode==='signup'&&<input placeholder="Name" value={f.name} onChange={e=>setF({...f,name:e.target.value})} required/>}
