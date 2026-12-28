@@ -10,4 +10,11 @@ export async function currentUser(){
   try{const p=jwt.verify(t,SECRET());
     const u=await db.user.findUnique({where:{id:p.sub},include:{profile:true}});return u&&p.pw===passwordTag(u)?u:null;}catch{return null;}
 }
+// Tokens for emailed links. They carry no pw claim, so they never work as a session.
+// They are tied to the current password: any password change cancels them.
+export const signEmailToken=(user,use)=>jwt.sign({sub:user.id,use,tag:passwordTag(user)},SECRET(),{expiresIn:use==='reset'?'1h':'24h'});
+export async function userFromEmailToken(token,use){
+  try{const p=jwt.verify(String(token||''),SECRET());if(p.use!==use)return null;
+    const u=await db.user.findUnique({where:{id:p.sub}});return u&&p.tag===passwordTag(u)?u:null;}catch{return null;}
+}
 export const publicUser=u=>u?{id:u.id,name:u.name,email:u.email,profile:u.profile||null}:null;

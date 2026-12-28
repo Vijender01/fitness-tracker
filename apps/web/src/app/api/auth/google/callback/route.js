@@ -8,8 +8,8 @@ import {signToken,setAuthCookie} from '@/server/auth/auth';
 // link to an existing email/password account with the same verified email,
 // then set the same JWT cookie as email login.
 // Email signup does not prove ownership of the address, so whoever created that
-// account may not be its owner. On first link the old password, all sessions and
-// any connected AI account are revoked; only the Google owner keeps access.
+// account may not be its owner. Unless its email was verified, first link revokes the
+// old password, all sessions and any connected AI account.
 const unusablePassword=()=>bcrypt.hash(crypto.randomBytes(32).toString('hex'),10);
 export async function GET(req){
   const url=new URL(req.url);
@@ -45,10 +45,11 @@ export async function GET(req){
       if(existing?.googleId)return fail('This email is already linked to a different Google account');
       if(existing){
         // the googleId:null condition makes concurrent first logins safe: only one can link.
+        const trusted=Boolean(existing.emailVerifiedAt);
         [,user]=await db.$transaction([
-          db.aiConnection.deleteMany({where:{userId:existing.id}}),
-          db.user.update({where:{id:existing.id,AND:{googleId:null}},
-            data:{googleId:profile.sub,passwordHash:await unusablePassword()},include:{profile:true}}),
+          db.aiConnection.deleteMany({where:{userId:trusted?'':existing.id}}),
+          db.user.update({where:{id:existing.id,AND:{googleId:null,emailVerifiedAt:existing.emailVerifiedAt}},
+            data:{googleId:profile.sub,...(trusted?{}:{emailVerifiedAt:new Date(),passwordHash:await unusablePassword()})},include:{profile:true}}),
         ]);
       }
     }
@@ -58,7 +59,8 @@ export async function GET(req){
           name:profile.name||email.split('@')[0],
           email,
           googleId:profile.sub,
-          // Unusable random password; Google users sign in via Google.
+          emailVerifiedAt:new Date(),
+          // Unusable random password; they can set one with Forgot password.
           passwordHash:await unusablePassword(),
         },
         include:{profile:true},
