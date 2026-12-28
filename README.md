@@ -47,3 +47,5 @@ existing database, run this from `apps/web` **before** deploying:
 Push to `main` → Vercel auto-deploys (root directory `apps/web`).
 Env vars: `DATABASE_URL`, `JWT_SECRET`, optional `AI_API_KEY`, `HF_API_KEY`,
 `AI_KEY_SECRET` (needed for users to connect their own AI), `APP_URL`.
+
+Production: https://fittrack-eight-lovat.vercel.app
