@@ -34,8 +34,18 @@ Personalised workout, food and water tracker.
   `all-MiniLM-L6-v2` when `HF_API_KEY` is set, otherwise a local deterministic
   hashing fallback (labelled `local-hash-fallback`).
 
+## Users' own AI accounts
+Settings → **Connect with OpenRouter** lets each user run the AI features on Claude,
+GPT or Gemini, billed to their own OpenRouter credits (not a ChatGPT/Claude/Gemini
+subscription). Keys are stored encrypted. Users who connect nothing use `AI_API_KEY`.
+Requires `AI_KEY_SECRET` (32+ random characters) and the `AiConnection` table. On an
+existing database, run this from `apps/web` **before** deploying:
+
+    npx prisma db execute --schema prisma/schema.prisma --file prisma/sql/001_ai_connection.sql
+
 ## Deploy
 Push to `main` → Vercel auto-deploys (root directory `apps/web`).
-Env vars: `DATABASE_URL`, `JWT_SECRET`, optional `AI_API_KEY`, `HF_API_KEY`.
+Env vars: `DATABASE_URL`, `JWT_SECRET`, optional `AI_API_KEY`, `HF_API_KEY`,
+`AI_KEY_SECRET` (needed for users to connect their own AI), `APP_URL`.
 
 Production: https://fittrack-eight-lovat.vercel.app

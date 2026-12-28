@@ -6,7 +6,7 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  const day=p.plan.workout[new Date().getDay()%p.plan.workout.length];
  const pct=(v,t)=>Math.min(100,Math.round(v/t*100));
  async function addWater(ml){const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml})});const j=await r.json();setD({...d,waterMl:j.waterMl});}
- async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setBusy(false);}
+ async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setD({...d,ai:j.ai||d.ai});setBusy(false);}
  async function addWeight(){await fetch('/api/weight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weightKg:w})});location.reload();}
  return(<div><h1>Today</h1>
  <div className="grid">
@@ -18,7 +18,9 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  <div className="card"><h2>Today's workout: {day.title} <span className="muted">({p.workoutTime})</span></h2>
  {day.exercises.map(e=><p key={e.name}>{e.name} — {e.sets} × {e.reps} · rest {e.restSec}s{d.recommendations?.[e.name]?` · 🎯 ${d.recommendations[e.name].weightKg} kg`:''}</p>)}
  <a href="/workout"><button className="bigbtn">▶ Start Workout</button></a></div>
- <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback — add AI_API_KEY for Gemini'})</span></h2>
+ <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback'})</span></h2>
+ <p><a href="/settings">{d.ai?.own?'Change model':'Use your own AI account'}</a></p>
+ {d.ai?.lastError&&<p style={{color:'#f87171'}}>{d.ai.lastError} <a href="/settings">Fix in Settings</a></p>}
  {d.latestInsight?<p>{d.latestInsight}</p>:<p className="muted">Finish a workout and your coach insight will appear here.</p>}
  <p className="muted">Vector memory: {d.memoryCount||0} memories · embeddings: {d.ai?.embeddings}</p>
  <button className="ghost" disabled={busy} onClick={weekly}>{busy?'Thinking…':'Weekly review'}</button>

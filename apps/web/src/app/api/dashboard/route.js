@@ -16,4 +16,4 @@ export async function GET(){const u=await currentUser();if(!u)return NextRespons
   calories:food.reduce((a,f)=>a+f.calories,0),protein:food.reduce((a,f)=>a+f.proteinG,0),
   waterMl:water.reduce((a,w)=>a+w.ml,0),weights,sessions,prs,
   recommendations:recommendationsFor(u.profile?.plan,sessions),
-  ai:aiStatus(),latestInsight:latestInsight?.text||null,memoryCount});}
+  ai:await aiStatus(u.id),latestInsight:latestInsight?.text||null,memoryCount});}

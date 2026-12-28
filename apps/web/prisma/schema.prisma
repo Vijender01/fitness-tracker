@@ -20,6 +20,7 @@ model User {
   waterLogs    WaterLog[]
   weightLogs   WeightLog[]
   memories     MemoryEmbedding[]
+  aiConnection AiConnection?
 }
 
 model Profile {
@@ -40,6 +41,16 @@ model Profile {
   waterMl     Int
   plan        Json
   updatedAt   DateTime @updatedAt
+}
+
+// A user's own OpenRouter account. encryptedKey is AES-256-GCM (AI_KEY_SECRET).
+model AiConnection {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedKey String
+  model        String
+  lastError    String?
+  createdAt    DateTime @default(now())
 }
 
 model WorkoutSession {

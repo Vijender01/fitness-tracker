@@ -5,7 +5,7 @@ export async function POST(req){const u=await currentUser();if(!u)return NextRes
  const p={age:+b.age,heightCm:+b.heightCm,weightKg:+b.weightKg,goal:b.goal,diet:b.diet,experience:b.experience,
   gymDays:+b.gymDays,workoutTime:b.workoutTime||'7:30 PM',mealTimes:b.mealTimes||''};
  if(!p.age||!p.heightCm||!p.weightKg)return NextResponse.json({error:'Age, height and weight required'},{status:400});
- const t=targets(p);const{plan,source}=await aiPlan(p);
+ const t=targets(p);const{plan,source}=await aiPlan(p,u.id);
  const profile=await db.profile.upsert({where:{userId:u.id},update:{...p,...t,plan},create:{userId:u.id,...p,...t,plan}});
  await db.weightLog.create({data:{userId:u.id,date:new Date().toISOString().slice(0,10),weightKg:p.weightKg}});
  return NextResponse.json({profile,source});}
