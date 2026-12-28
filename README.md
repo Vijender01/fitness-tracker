@@ -8,10 +8,6 @@ Personalised workout, food and water tracker.
 - Guided workout mode: tap ▶ Start Workout — it tells you the exercise, set and target reps (weight prefilled from your last session/PR), you log the set, rest countdown runs automatically (+30s/skip), then it moves to the next set until the finish summary
 - Food + water daily log vs targets, weight trend, recent workouts and PRs
 
-## Demo account
-- Email: `demo@fittrack.app`
-- Password: `Demo@123`
-
 ## Stack (free tier)
 - `apps/web` — Next.js (frontend + API route handlers, Nest-style server modules in `src/server`)
 - `apps/api` — NestJS skeleton for phase-2 dedicated hosting (Nest is a long-running
@@ -42,6 +38,25 @@ Requires `AI_KEY_SECRET` (32+ random characters) and the `AiConnection` table. O
 existing database, run this from `apps/web` **before** deploying:
 
     npx prisma db execute --schema prisma/schema.prisma --file prisma/sql/001_ai_connection.sql
+
+## Login with Google (optional)
+The "Continue with Google" button appears only when `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set; without them, email/password login works as before.
+Google users are matched by verified email, so an existing email/password account
+with the same email is linked automatically.
+
+Setup:
+1. Google Cloud Console → APIs & Services → Credentials → Create credentials →
+   OAuth client ID → Web application.
+2. Authorized redirect URI:
+   `https://fittrack-eight-lovat.vercel.app/api/auth/google/callback`
+   (add `http://localhost:3000/api/auth/google/callback` too for local dev).
+3. On an existing database, run this from `apps/web` **before** deploying:
+
+       npx prisma db execute --schema prisma/schema.prisma --file prisma/sql/002_google_login.sql
+
+4. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Vercel env vars
+   (Production + Preview), then redeploy.
 
 ## Deploy
 Push to `main` → Vercel auto-deploys (root directory `apps/web`).

@@ -1,0 +1,61 @@
+import {NextResponse} from 'next/server';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import {db} from '@/lib/db';
+import {signToken,setAuthCookie} from '@/server/auth/auth';
+
+// Google OAuth callback: exchange code, fetch profile, find-or-create user,
+// link to an existing email/password account with the same verified email,
+// then set the same JWT cookie as email login.
+export async function GET(req){
+  const url=new URL(req.url);
+  const fail=msg=>NextResponse.redirect(`${url.origin}/?error=${encodeURIComponent(msg)}`);
+  if(!process.env.GOOGLE_CLIENT_ID||!process.env.GOOGLE_CLIENT_SECRET)return fail('Google login is not configured');
+  const code=url.searchParams.get('code');
+  const state=url.searchParams.get('state');
+  const cookieState=req.cookies.get('ft_oauth_state')?.value;
+  if(!code||!state||!cookieState||state!==cookieState)return fail('Google login failed, please try again');
+  try{
+    const tokenRes=await fetch('https://oauth2.googleapis.com/token',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({
+        code,
+        client_id:process.env.GOOGLE_CLIENT_ID,
+        client_secret:process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri:`${url.origin}/api/auth/google/callback`,
+        grant_type:'authorization_code',
+      }),
+    });
+    const token=await tokenRes.json();
+    if(!tokenRes.ok||!token.access_token)return fail('Google login failed, please try again');
+    const profileRes=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{
+      headers:{Authorization:`Bearer ${token.access_token}`},
+    });
+    const profile=await profileRes.json();
+    const email=(profile.email||'').toLowerCase();
+    if(!profileRes.ok||!profile.sub||!email||profile.email_verified===false)return fail('Google account email is not verified');
+    let user=await db.user.findFirst({where:{OR:[{googleId:profile.sub},{email}]},include:{profile:true}});
+    if(user&&!user.googleId){
+      user=await db.user.update({where:{id:user.id},data:{googleId:profile.sub},include:{profile:true}});
+    }
+    if(!user){
+      user=await db.user.create({
+        data:{
+          name:profile.name||email.split('@')[0],
+          email,
+          googleId:profile.sub,
+          // Unusable random password; Google users sign in via Google.
+          passwordHash:await bcrypt.hash(crypto.randomBytes(32).toString('hex'),10),
+        },
+        include:{profile:true},
+      });
+    }
+    setAuthCookie(signToken(user));
+    const res=NextResponse.redirect(`${url.origin}${user.profile?'/dashboard':'/onboarding'}`);
+    res.cookies.delete('ft_oauth_state');
+    return res;
+  }catch{
+    return fail('Google login failed, please try again');
+  }
+}
