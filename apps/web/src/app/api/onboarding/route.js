@@ -1,5 +1,8 @@
 import {NextResponse} from 'next/server';import {db} from '@/lib/db';import {currentUser} from '@/server/auth/auth';
 import {targets} from '@/server/plans/generator';import {aiPlan} from '@/server/ai/ai.service';
+export async function GET(){const u=await currentUser();if(!u)return NextResponse.json({error:'Login required'},{status:401});
+ const profile=await db.profile.findUnique({where:{userId:u.id}});
+ return NextResponse.json({profile:profile||null});}
 export async function POST(req){const u=await currentUser();if(!u)return NextResponse.json({error:'Login required'},{status:401});
  const b=await req.json();
  const p={age:+b.age,heightCm:+b.heightCm,weightKg:+b.weightKg,goal:b.goal,diet:b.diet,experience:b.experience,
