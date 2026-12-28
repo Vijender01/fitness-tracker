@@ -1,0 +1,39 @@
+# FitTrack 💪
+
+Personalised workout, food and water tracker.
+
+- Signup/login (email + password, JWT cookie)
+- Onboarding: age, height, weight, goal, diet, experience, gym days, workout & meal times
+- Generated workout split + Indian home-food plan with calorie/protein/water targets
+- Guided workout mode: tap ▶ Start Workout — it tells you the exercise, set and target reps (weight prefilled from your last session/PR), you log the set, rest countdown runs automatically (+30s/skip), then it moves to the next set until the finish summary
+- Food + water daily log vs targets, weight trend, recent workouts and PRs
+
+## Demo account
+- Email: `demo@fittrack.app`
+- Password: `Demo@123`
+
+## Stack (free tier)
+- `apps/web` — Next.js (frontend + API route handlers, Nest-style server modules in `src/server`)
+- `apps/api` — NestJS skeleton for phase-2 dedicated hosting (Nest is a long-running
+  server; on Vercel serverless the MVP API runs in Next.js route handlers instead)
+- Neon Postgres (free) + Prisma ORM
+- Weight recommendation: average of your last 3 working sets for the exercise,
+  adjusted by reps vs target range (+2.5 kg upper / +5 kg lower compounds at top
+  of range, -2.5 kg below range), rounded to 2.5 kg, basis shown in guided mode.
+- AI coach: post-workout insight + weekly review. Default free LLM is Google
+  Gemini free tier (OpenAI-compatible endpoint
+  `https://generativelanguage.googleapis.com/v1beta/openai/`, model
+  `gemini-3.5-flash-lite`). Get a free key at https://aistudio.google.com/apikey and
+  set `AI_API_KEY` in Vercel env vars (optional `AI_BASE_URL`, `AI_MODEL`).
+  Groq alternative: `AI_BASE_URL=https://api.groq.com/openai/v1`,
+  `AI_MODEL=llama-3.3-70b-versatile`. Without a key, rule-based insights are used
+  and the dashboard shows "rule-based fallback".
+- Vector memory: pgvector (`embedding_vec vector(384)`) on Neon + JSON mirror.
+  Workout and food-day summaries are embedded and stored after each save;
+  similar past sessions are retrieved for insights. Embeddings use Hugging Face
+  `all-MiniLM-L6-v2` when `HF_API_KEY` is set, otherwise a local deterministic
+  hashing fallback (labelled `local-hash-fallback`).
+
+## Deploy
+Push to `main` → Vercel auto-deploys (root directory `apps/web`).
+Env vars: `DATABASE_URL`, `JWT_SECRET`, optional `AI_API_KEY`, `HF_API_KEY`.

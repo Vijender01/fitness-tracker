@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  name         String
+  email        String            @unique
+  passwordHash String
+  createdAt    DateTime          @default(now())
+  profile      Profile?
+  sessions     WorkoutSession[]
+  foodLogs     FoodLog[]
+  waterLogs    WaterLog[]
+  weightLogs   WeightLog[]
+  memories     MemoryEmbedding[]
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age         Int
+  heightCm    Float
+  weightKg    Float
+  goal        String
+  diet        String
+  experience  String
+  gymDays     Int
+  workoutTime String
+  mealTimes   String
+  calories    Int
+  proteinG    Int
+  waterMl     Int
+  plan        Json
+  updatedAt   DateTime @updatedAt
+}
+
+model WorkoutSession {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  date        DateTime @default(now())
+  durationMin Int      @default(0)
+  sets        SetLog[]
+}
+
+model SetLog {
+  id        String         @id @default(cuid())
+  sessionId String
+  session   WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercise  String
+  setNo     Int
+  reps      Int
+  weightKg  Float
+  restSec   Int            @default(90)
+}
+
+model FoodLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  meal      String
+  name      String
+  calories  Int
+  proteinG  Int
+  createdAt DateTime @default(now())
+}
+
+model WaterLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  ml        Int
+  createdAt DateTime @default(now())
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  weightKg  Float
+  createdAt DateTime @default(now())
+}
+
+// Vector memory: pgvector column `embedding_vec vector(384)` is added at
+// runtime via raw SQL (CREATE EXTENSION vector); `embedding` JSON mirrors it
+// as fallback when pgvector is unavailable.
+model MemoryEmbedding {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind            String
+  text            String
+  embedding       Json?
+  embeddingSource String   @default("local-hash-fallback")
+  metadata        Json?
+  createdAt       DateTime @default(now())
+}

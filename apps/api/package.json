@@ -1,0 +1,1 @@
+{"name":"api","private":true,"version":"0.1.0","description":"NestJS API (phase 2 dedicated hosting). MVP API runs as Next.js route handlers with Nest-style modules in apps/web/src/server.","scripts":{"start":"nest start"},"dependencies":{"@nestjs/common":"^10.0.0","@nestjs/core":"^10.0.0","@nestjs/platform-express":"^10.0.0","reflect-metadata":"^0.2.0","rxjs":"^7.8.0"}}
