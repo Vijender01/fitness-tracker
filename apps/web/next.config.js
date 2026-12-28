@@ -1,2 +1,2 @@
 /** @type {import('next').NextConfig} */
-module.exports={experimental:{serverComponentsExternalPackages:['@prisma/client','bcryptjs']}};
+module.exports={experimental:{serverComponentsExternalPackages:['@prisma/client','bcryptjs','nodemailer']}};

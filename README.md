@@ -45,9 +45,7 @@ The "Continue with Google" button appears only when `GOOGLE_CLIENT_ID` and
 Google users are matched by verified email, so an existing email/password account
 with the same email is linked automatically. Because email signup does not verify
 the address, first linking replaces the old password, signs out all sessions and
-removes any connected AI account; that user signs in with Google from then on.
-If accounts were linked before this protection was deployed, run
-`prisma/sql/003_retire_google_user_passwords.sql` once **after** deploying it.
+removes any connected AI account, unless that email was already confirmed.
 
 Setup:
 1. Google Cloud Console → APIs & Services → Credentials → Create credentials →
@@ -62,9 +60,20 @@ Setup:
 4. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Vercel env vars
    (Production + Preview), then redeploy.
 
+## Password reset and email confirmation
+Set `SMTP_USER` and `SMTP_PASS` to turn these on (Gmail address + app password; other
+providers also need `SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`). Email/password users must
+then confirm their address before logging in, including existing users once. Google
+users are already confirmed. Links use `APP_URL`, or the Vercel production domain.
+Without SMTP settings, local development prints the links in the server log.
+Run this from `apps/web` **before** deploying, or all logins fail:
+
+    npx prisma db execute --schema prisma/schema.prisma --file prisma/sql/003_email_verification.sql
+
 ## Deploy
 Push to `main` → Vercel auto-deploys (root directory `apps/web`).
 Env vars: `DATABASE_URL`, `JWT_SECRET`, optional `AI_API_KEY`, `HF_API_KEY`,
-`AI_KEY_SECRET` (needed for users to connect their own AI), `APP_URL`.
+`AI_KEY_SECRET` (needed for users to connect their own AI), `APP_URL`,
+`SMTP_USER` and `SMTP_PASS` (password reset and email confirmation).
 
 Production: https://fittrack-eight-lovat.vercel.app
