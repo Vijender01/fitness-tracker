@@ -5,26 +5,66 @@
 // Without AI_API_KEY everything falls back to rule-based logic.
 import {generatePlan} from '../plans/generator';
 import {searchMemories,storeMemory} from './embeddings';
+import {decryptKey} from './crypto';
+import {API_BASE,friendlyError,getConnection,setLastError} from './openrouter';
 export {embedText,storeMemory,searchMemories} from './embeddings';
 const BASE=()=>process.env.AI_BASE_URL||'https://generativelanguage.googleapis.com/v1beta/openai/';
 const MODEL=()=>process.env.AI_MODEL||'gemini-3.5-flash-lite';
-export function aiStatus(){const key=process.env.AI_API_KEY;
-  return{connected:!!key,provider:key?(BASE().includes('googleapis')?'Gemini (free tier)':BASE().includes('groq')?'Groq (free tier)':'Custom OpenAI-compatible'):'rule-based fallback',
-    model:key?MODEL():null,embeddings:process.env.HF_API_KEY?'Hugging Face':'local-hash-fallback'};}
-async function llm(messages){
-  const key=process.env.AI_API_KEY;if(!key)return null;
-  const base=BASE().replace(/\/?$/,'/');
-  const r=await fetch(`${base}chat/completions`,{method:'POST',
+export async function aiStatus(userId){
+  const embeddings=process.env.HF_API_KEY?'Hugging Face':'local-hash-fallback';
+  const own=await getConnection(userId);
+  if(own)return{connected:true,own:true,provider:'Your OpenRouter',model:own.model,lastError:own.lastError,embeddings};
+  const key=process.env.AI_API_KEY;
+  return{connected:!!key,own:false,provider:key?(BASE().includes('googleapis')?'Gemini (free tier)':BASE().includes('groq')?'Groq (free tier)':'Custom OpenAI-compatible'):'rule-based fallback',
+    model:key?MODEL():null,embeddings};}
+async function chat({base,key,model,messages,...extra}){
+  const r=await fetch(`${base.replace(/\/?$/,'/')}chat/completions`,{method:'POST',
     headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},
-    body:JSON.stringify({model:MODEL(),messages,temperature:0.5})});
-  if(!r.ok){const b=await r.text().catch(()=> '');throw new Error('llm '+r.status+' '+b.slice(0,300));}
-  const j=await r.json();return j.choices?.[0]?.message?.content?.trim()||null;
+    body:JSON.stringify({model,messages,temperature:0.5,...extra}),signal:AbortSignal.timeout(60000)});
+  if(!r.ok){const b=await r.text().catch(()=> '');throw Object.assign(new Error('llm '+r.status+' '+b.slice(0,300)),{status:r.status});}
+  const j=await r.json();
+  // OpenRouter can report an upstream failure inside a 200 response.
+  if(j.error)throw Object.assign(new Error('llm '+j.error.code),{status:+j.error.code||0});
+  return j.choices?.[0]?.message?.content?.trim()||null;
 }
-export async function aiPlan(profile){
-  try{const text=await llm([{role:'user',content:`Return ONLY JSON {workout:[{title,exercises:[{name,sets,reps,restSec}]}],meals:[{meal,time,items}],notes} for: ${JSON.stringify(profile)}. Indian home food.`}]);
-    if(text)return{source:'ai',plan:JSON.parse(text.replace(/```json|```/g,''))};
-  }catch{}
-  return{source:process.env.AI_API_KEY?'rule-based-fallback':'rule-based',plan:generatePlan(profile)};
+// A connected user always uses their own account. If it fails we do not switch to
+// the app's key: callers use rule-based output and the user sees lastError.
+async function llm(messages,userId){
+  const own=await getConnection(userId);
+  if(!own){
+    const key=process.env.AI_API_KEY;
+    return key?chat({base:BASE(),key,model:MODEL(),messages}):null;
+  }
+  let key;try{key=decryptKey(own.encryptedKey,userId);}catch{}
+  try{
+    if(!key)throw Object.assign(new Error('stored key unreadable'),{status:401});
+    const text=await chat({base:API_BASE(),key,model:own.model,messages,max_tokens:8000});
+    if(!text)throw new Error('empty reply');
+    if(own.lastError)await setLastError(userId,null);
+    return text;
+  }catch(e){
+    console.error('OpenRouter request failed:',e.message);
+    const message=friendlyError(e.status);await setLastError(userId,message);
+    throw new Error(message);
+  }
+}
+export const testConnection=userId=>llm([{role:'user',content:'Reply with OK'}],userId);
+// Models vary, so check the plan's shape before saving something pages cannot render.
+export function parsePlan(text){
+  const raw=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
+  const str=v=>Array.isArray(v)?v.map(str).join(', '):v&&typeof v==='object'?Object.values(v).map(str).join(' '):String(v??'');
+  const plan={
+    workout:raw.workout.map(d=>({title:str(d.title)||'Workout',exercises:d.exercises.map(e=>({
+      name:str(e.name),sets:Math.min(10,Math.max(1,parseInt(e.sets)||3)),reps:str(e.reps)||'8-12',restSec:parseInt(e.restSec)||90}))})),
+    meals:raw.meals.map(m=>({meal:str(m.meal),time:str(m.time),items:str(m.items)})),notes:str(raw.notes)};
+  if(!plan.workout.length||!plan.meals.length||plan.workout.some(d=>!d.exercises.length||d.exercises.some(e=>!e.name)))throw new Error('incomplete plan');
+  return plan;
+}
+export async function aiPlan(profile,userId){
+  try{const text=await llm([{role:'user',content:`Return ONLY JSON {workout:[{title,exercises:[{name,sets,reps,restSec}]}],meals:[{meal,time,items}],notes} for: ${JSON.stringify(profile)}. Indian home food.`}],userId);
+    if(text)return{source:'ai',plan:parsePlan(text)};
+  }catch(e){console.error('AI plan failed:',e.message);}
+  return{source:(await aiStatus(userId)).connected?'rule-based-fallback':'rule-based',plan:generatePlan(profile)};
 }
 export function workoutSummaryText(title,sets,durationMin){
   const by={};sets.forEach(s=>{(by[s.exercise]=by[s.exercise]||[]).push(`${s.weightKg}kg x ${s.reps}`);});
@@ -47,7 +87,7 @@ export async function postWorkoutInsight(user,session){
   let insight=null,source='rule-based',llmError=null;
   try{insight=await llm([
     {role:'system',content:'You are a concise, encouraging strength coach. 3-4 sentences max. Use kg. No medical advice.'},
-    {role:'user',content:`Athlete goal: ${user.profile?.goal||'fitness'}. Just finished: ${text}\nSimilar past sessions from memory:\n${similar.map(s=>'- '+s.text).join('\n')||'(none)'}\nGive a short post-workout insight and one concrete focus for next session.`}]);
+    {role:'user',content:`Athlete goal: ${user.profile?.goal||'fitness'}. Just finished: ${text}\nSimilar past sessions from memory:\n${similar.map(s=>'- '+s.text).join('\n')||'(none)'}\nGive a short post-workout insight and one concrete focus for next session.`}],user.id);
     if(insight)source='llm';}catch(e){llmError=String(e.message||e);console.error('LLM insight failed:',llmError);}
   if(!insight)insight=ruleInsight(session.title,session.sets,similar);
   let memory=null;
@@ -69,15 +109,15 @@ export async function weeklyReview(user){
     avgProteinG:Math.round(food.reduce((a,f)=>a+f.proteinG,0)/days),
     latestWeightKg:weights[0]?.weightKg??null};
   let memories=[];try{memories=(await searchMemories(user.id,'weekly training progress food protein',5)).results;}catch{}
-  let review=null,source='rule-based';
+  let review=null,source='rule-based',llmError=null;
   try{review=await llm([
     {role:'system',content:'You are a concise strength & nutrition coach. Short weekly review with 2 wins and 2 fixes. Use kg.'},
-    {role:'user',content:`Goal ${user.profile?.goal}, targets ${user.profile?.calories} kcal/${user.profile?.proteinG}g protein. Last 7 days: ${JSON.stringify(stats)}. Memories:\n${memories.map(m=>'- '+m.text).join('\n')}`}]);
-    if(review)source='llm';}catch{}
+    {role:'user',content:`Goal ${user.profile?.goal}, targets ${user.profile?.calories} kcal/${user.profile?.proteinG}g protein. Last 7 days: ${JSON.stringify(stats)}. Memories:\n${memories.map(m=>'- '+m.text).join('\n')}`}],user.id);
+    if(review)source='llm';}catch(e){llmError=String(e.message||e);console.error('LLM review failed:',llmError);}
   if(!review)review=`This week: ${stats.workouts} workouts, ${stats.sets} sets, ${stats.volumeKg.toLocaleString()} kg volume. `+
     `Average intake ${stats.avgCalories} kcal / ${stats.avgProteinG}g protein vs target ${user.profile?.calories||'-'} kcal / ${user.profile?.proteinG||'-'}g. `+
     (stats.workouts>=4?'Training consistency is strong — keep progressive overload going.':'Aim for one more session next week.')+
     (user.profile&&stats.avgProteinG<user.profile.proteinG*0.85?' Protein is the main gap — add a paneer/soya/egg serving daily.':' Protein is on track.');
   try{await storeMemory(user.id,'weekly-review',review,{stats});}catch{}
-  return{review,source,stats};
+  return{review,source,stats,llmError};
 }
