@@ -37,3 +37,5 @@ Personalised workout, food and water tracker.
 ## Deploy
 Push to `main` → Vercel auto-deploys (root directory `apps/web`).
 Env vars: `DATABASE_URL`, `JWT_SECRET`, optional `AI_API_KEY`, `HF_API_KEY`.
+
+Production: https://fittrack-eight-lovat.vercel.app
