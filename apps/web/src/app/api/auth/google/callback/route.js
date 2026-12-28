@@ -7,6 +7,10 @@ import {signToken,setAuthCookie} from '@/server/auth/auth';
 // Google OAuth callback: exchange code, fetch profile, find-or-create user,
 // link to an existing email/password account with the same verified email,
 // then set the same JWT cookie as email login.
+// Email signup does not prove ownership of the address, so whoever created that
+// account may not be its owner. On first link the old password, all sessions and
+// any connected AI account are revoked; only the Google owner keeps access.
+const unusablePassword=()=>bcrypt.hash(crypto.randomBytes(32).toString('hex'),10);
 export async function GET(req){
   const url=new URL(req.url);
   const fail=msg=>NextResponse.redirect(`${url.origin}/?error=${encodeURIComponent(msg)}`);
@@ -34,10 +38,19 @@ export async function GET(req){
     });
     const profile=await profileRes.json();
     const email=(profile.email||'').toLowerCase();
-    if(!profileRes.ok||!profile.sub||!email||profile.email_verified===false)return fail('Google account email is not verified');
-    let user=await db.user.findFirst({where:{OR:[{googleId:profile.sub},{email}]},include:{profile:true}});
-    if(user&&!user.googleId){
-      user=await db.user.update({where:{id:user.id},data:{googleId:profile.sub},include:{profile:true}});
+    if(!profileRes.ok||!profile.sub||!email||profile.email_verified!==true)return fail('Google account email is not verified');
+    let user=await db.user.findUnique({where:{googleId:profile.sub},include:{profile:true}});
+    if(!user){
+      const existing=await db.user.findUnique({where:{email}});
+      if(existing?.googleId)return fail('This email is already linked to a different Google account');
+      if(existing){
+        // the googleId:null condition makes concurrent first logins safe: only one can link.
+        [,user]=await db.$transaction([
+          db.aiConnection.deleteMany({where:{userId:existing.id}}),
+          db.user.update({where:{id:existing.id,AND:{googleId:null}},
+            data:{googleId:profile.sub,passwordHash:await unusablePassword()},include:{profile:true}}),
+        ]);
+      }
     }
     if(!user){
       user=await db.user.create({
@@ -46,7 +59,7 @@ export async function GET(req){
           email,
           googleId:profile.sub,
           // Unusable random password; Google users sign in via Google.
-          passwordHash:await bcrypt.hash(crypto.randomBytes(32).toString('hex'),10),
+          passwordHash:await unusablePassword(),
         },
         include:{profile:true},
       });
@@ -55,7 +68,8 @@ export async function GET(req){
     const res=NextResponse.redirect(`${url.origin}${user.profile?'/dashboard':'/onboarding'}`);
     res.cookies.delete('ft_oauth_state');
     return res;
-  }catch{
+  }catch(e){
+    console.error('Google login failed:',e.message);
     return fail('Google login failed, please try again');
   }
 }

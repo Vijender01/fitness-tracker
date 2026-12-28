@@ -43,7 +43,11 @@ existing database, run this from `apps/web` **before** deploying:
 The "Continue with Google" button appears only when `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` are set; without them, email/password login works as before.
 Google users are matched by verified email, so an existing email/password account
-with the same email is linked automatically.
+with the same email is linked automatically. Because email signup does not verify
+the address, first linking replaces the old password, signs out all sessions and
+removes any connected AI account; that user signs in with Google from then on.
+If accounts were linked before this protection was deployed, run
+`prisma/sql/003_retire_google_user_passwords.sql` once **after** deploying it.
 
 Setup:
 1. Google Cloud Console → APIs & Services → Credentials → Create credentials →

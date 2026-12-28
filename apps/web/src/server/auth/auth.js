@@ -1,9 +1,13 @@
-import jwt from 'jsonwebtoken';import {cookies} from 'next/headers';import {db} from '@/lib/db';
+import {createHmac} from 'crypto';import jwt from 'jsonwebtoken';import {cookies} from 'next/headers';import {db} from '@/lib/db';
 const SECRET=()=>process.env.JWT_SECRET||'dev-secret-change-me';
-export function signToken(user){return jwt.sign({sub:user.id,email:user.email},SECRET(),{expiresIn:'30d'});}
+// Ties a session to the current password: replacing passwordHash signs out every
+// older session. Tokens issued before this check have no pw and are rejected.
+const passwordTag=user=>createHmac('sha256',SECRET()).update(`${user.id}:${user.passwordHash}`).digest('base64url').slice(0,22);
+export function signToken(user){return jwt.sign({sub:user.id,email:user.email,pw:passwordTag(user)},SECRET(),{expiresIn:'30d'});}
 export function setAuthCookie(token){cookies().set('ft_token',token,{httpOnly:true,sameSite:'lax',path:'/',maxAge:60*60*24*30,secure:process.env.NODE_ENV==='production'});}
 export async function currentUser(){
   const t=cookies().get('ft_token')?.value; if(!t)return null;
-  try{const p=jwt.verify(t,SECRET());return await db.user.findUnique({where:{id:p.sub},include:{profile:true}});}catch{return null;}
+  try{const p=jwt.verify(t,SECRET());
+    const u=await db.user.findUnique({where:{id:p.sub},include:{profile:true}});return u&&p.pw===passwordTag(u)?u:null;}catch{return null;}
 }
 export const publicUser=u=>u?{id:u.id,name:u.name,email:u.email,profile:u.profile||null}:null;
