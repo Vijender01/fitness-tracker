@@ -1,5 +1,5 @@
 generator client {
-  provider      = "prisma-client-js"
+  provider = "prisma-client-js"
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
@@ -9,21 +9,19 @@ datasource db {
 }
 
 model User {
-  id              String            @id @default(cuid())
-  name            String
-  email           String            @unique
-  passwordHash    String
-  googleId        String?           @unique
-  emailVerifiedAt DateTime?
-  lastEmailAt     DateTime?
-  createdAt       DateTime          @default(now())
-  profile         Profile?
-  sessions        WorkoutSession[]
-  foodLogs        FoodLog[]
-  waterLogs       WaterLog[]
-  weightLogs      WeightLog[]
-  memories        MemoryEmbedding[]
-  aiConnection    AiConnection?
+  id           String            @id @default(cuid())
+  name         String
+  email        String            @unique
+  passwordHash String
+  createdAt    DateTime          @default(now())
+  profile      Profile?
+  sessions     WorkoutSession[]
+  foodLogs     FoodLog[]
+  waterLogs    WaterLog[]
+  weightLogs   WeightLog[]
+  memories     MemoryEmbedding[]
+  templates    WorkoutTemplate[]
+  adjustments  ExerciseAdjustment[]
 }
 
 model Profile {
@@ -44,16 +42,6 @@ model Profile {
   waterMl     Int
   plan        Json
   updatedAt   DateTime @updatedAt
-}
-
-// A user's own OpenRouter account. encryptedKey is AES-256-GCM (AI_KEY_SECRET).
-model AiConnection {
-  userId       String   @id
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  encryptedKey String
-  model        String
-  lastError    String?
-  createdAt    DateTime @default(now())
 }
 
 model WorkoutSession {
@@ -120,4 +108,29 @@ model MemoryEmbedding {
   embeddingSource String   @default("local-hash-fallback")
   metadata        Json?
   createdAt       DateTime @default(now())
+}
+
+// Named, repeatable workout (e.g. Arms + Shoulders + Core) saved per user.
+model WorkoutTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  exercises Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Per-exercise future-weight condition: factor multiplies the avg-last-3
+// recommendation. Drops push it down, top-range/easy push it up.
+model ExerciseAdjustment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise  String
+  factor    Float    @default(1)
+  reason    String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, exercise])
 }

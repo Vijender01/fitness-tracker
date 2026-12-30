@@ -1,16 +1,56 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking } from '../../lib/coach';
+import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking, listVoices, startLine, restLine, restOverLine, finishLine, loggedLine } from '../../lib/coach';
 
 function targetReps(range) { const { lo, hi } = parseRange(range); return Math.round((lo + hi) / 2); }
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const PRESETS = [
+  { title: 'Arms + Shoulders + Core', exercises: [
+    { name: 'Seated Dumbbell Shoulder Press', sets: 4, reps: '8-12', restSec: 90 },
+    { name: 'Lateral Raise', sets: 4, reps: '12-15', restSec: 60 },
+    { name: 'Rear Delt Fly', sets: 3, reps: '12-15', restSec: 60 },
+    { name: 'Barbell Curl', sets: 3, reps: '8-12', restSec: 90 },
+    { name: 'Cable Triceps Pushdown', sets: 3, reps: '10-15', restSec: 60 },
+    { name: 'Incline Dumbbell Curl', sets: 3, reps: '10-12', restSec: 60 },
+    { name: 'Overhead Cable Extension', sets: 3, reps: '10-15', restSec: 60 },
+    { name: 'Hammer Curl', sets: 2, reps: '10-12', restSec: 60 },
+    { name: 'Cable Crunch', sets: 3, reps: '12-15', restSec: 60 },
+    { name: 'Hanging Leg Raise', sets: 3, reps: '10-15', restSec: 60 },
+  ]},
+  { title: 'Push', exercises: [
+    { name: 'Bench Press', sets: 4, reps: '6-10', restSec: 120 },
+    { name: 'Seated Dumbbell Shoulder Press', sets: 3, reps: '8-12', restSec: 90 },
+    { name: 'Incline Dumbbell Press', sets: 3, reps: '8-12', restSec: 90 },
+    { name: 'Lateral Raise', sets: 3, reps: '12-15', restSec: 60 },
+    { name: 'Cable Triceps Pushdown', sets: 3, reps: '10-15', restSec: 60 },
+  ]},
+  { title: 'Pull', exercises: [
+    { name: 'Lat Pulldown', sets: 4, reps: '8-12', restSec: 90 },
+    { name: 'Barbell Bent-Over Row', sets: 4, reps: '8-12', restSec: 90 },
+    { name: 'Seated Cable Row', sets: 3, reps: '10-15', restSec: 75 },
+    { name: 'Face Pull', sets: 3, reps: '12-15', restSec: 60 },
+    { name: 'Barbell Curl', sets: 3, reps: '8-12', restSec: 75 },
+  ]},
+  { title: 'Legs + Calves', exercises: [
+    { name: 'Barbell Back Squat', sets: 4, reps: '6-10', restSec: 150 },
+    { name: 'Romanian Deadlift', sets: 3, reps: '8-12', restSec: 120 },
+    { name: 'Leg Press', sets: 3, reps: '10-15', restSec: 90 },
+    { name: 'Leg Extension', sets: 3, reps: '12-15', restSec: 60 },
+    { name: 'Leg Curl', sets: 3, reps: '10-15', restSec: 60 },
+    { name: 'Standing Calf Raise', sets: 4, reps: '10-15', restSec: 60 },
+  ]},
+];
 
 export default function Workout() {
+  const [planDay, setPlanDay] = useState(null);
   const [day, setDay] = useState(null);
   const [history, setHistory] = useState({});
   const [prs, setPrs] = useState({});
   const [recs, setRecs] = useState({});
-  const [phase, setPhase] = useState('ready'); // ready | active | rest | saving | done
+  const [sessions, setSessions] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [adjustments, setAdjustments] = useState({});
+  const [phase, setPhase] = useState('ready');
   const [step, setStep] = useState(0);
   const [logged, setLogged] = useState([]);
   const [weight, setWeight] = useState('');
@@ -21,11 +61,16 @@ export default function Workout() {
   const [summary, setSummary] = useState(null);
   const [msg, setMsg] = useState('');
   const [voice, setVoice] = useState(true);
-  const [coach, setCoach] = useState(null); // live instruction for current/next set
+  const [voiceName, setVoiceName] = useState('');
+  const [voices, setVoices] = useState([]);
+  const [feedback, setFeedback] = useState(null); // 'dropped' | 'easy'
+  const [coach, setCoach] = useState(null);
   const iv = useRef(null);
   const voiceRef = useRef(true);
+  const voiceNameRef = useRef('');
   const stateRef = useRef({});
   stateRef.current = { logged, step };
+  const say = text => speak(text, voiceRef.current, voiceNameRef.current || undefined);
 
   const steps = useMemo(() => {
     if (!day) return [];
@@ -40,12 +85,18 @@ export default function Workout() {
   const next = steps[step + 1];
 
   useEffect(() => {
-    try { const v = localStorage.getItem('ft-voice'); if (v !== null) { setVoice(v === '1'); voiceRef.current = v === '1'; } } catch {}
+    try {
+      const v = localStorage.getItem('ft-voice'); if (v !== null) { setVoice(v === '1'); voiceRef.current = v === '1'; }
+      const vn = localStorage.getItem('ft-voice-name') || ''; setVoiceName(vn); voiceNameRef.current = vn;
+    } catch {}
+    const loadVoices = () => setVoices(listVoices().filter(v => /^en/i.test(v.lang)));
+    loadVoices();
+    try { window.speechSynthesis && (window.speechSynthesis.onvoiceschanged = loadVoices); } catch {}
     fetch('/api/dashboard').then(r => r.json()).then(j => {
       if (j.error) return location.href = '/';
       if (!j.profile) return location.href = '/onboarding';
       const d = j.profile.plan.workout[new Date().getDay() % j.profile.plan.workout.length];
-      setDay(d); setPrs(j.prs || {}); setRecs(j.recommendations || {});
+      setPlanDay(d); setDay(d); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
       const h = {};
       (j.sessions || []).forEach(s => s.sets.forEach(x => {
         const k = `${x.exercise}#${x.setNo}`;
@@ -53,6 +104,8 @@ export default function Workout() {
       }));
       setHistory(h);
     });
+    fetch('/api/templates').then(r => r.json()).then(j => setTemplates(j.templates || [])).catch(() => {});
+    fetch('/api/adjustments').then(r => r.json()).then(j => setAdjustments(j.adjustments || {})).catch(() => {});
   }, []);
   useEffect(() => () => { clearInterval(iv.current); stopSpeaking(); }, []);
 
@@ -60,21 +113,56 @@ export default function Workout() {
     const v = !voice;
     setVoice(v); voiceRef.current = v;
     try { localStorage.setItem('ft-voice', v ? '1' : '0'); } catch {}
-    if (!v) stopSpeaking();
-    else speak('Voice coaching on', true);
+    if (!v) stopSpeaking(); else say('Voice coaching on. I will guide you set by set.');
+  }
+  function chooseVoice(name) {
+    setVoiceName(name); voiceNameRef.current = name;
+    try { localStorage.setItem('ft-voice-name', name); } catch {}
+    if (voiceRef.current) speak('Hello, I am your coach. Controlled reps, slow negative, no swinging. Let us go.', true, name || undefined);
   }
 
-  // Instruction for a step: from live advice (same exercise) or history/recommendation (new exercise).
+  async function saveTemplate(t) {
+    const res = await fetch('/api/templates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) });
+    const j = await res.json();
+    if (j.template) {
+      setTemplates(prev => [j.template, ...prev.filter(x => x.title !== j.template.title)]);
+      setMsg(`Saved “${j.template.title}” — reopen it anytime from your saved workouts.`);
+      return j.template;
+    }
+    setMsg(j.error || 'Could not save workout');
+  }
+  async function deleteTemplate(id) {
+    await fetch('/api/templates', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    setTemplates(prev => prev.filter(t => t.id !== id));
+  }
+  function repeatSession(s) {
+    const byEx = {};
+    s.sets.forEach(x => { (byEx[x.exercise] = byEx[x.exercise] || []).push(x); });
+    setDay({ title: s.title, exercises: Object.entries(byEx).map(([name, sets]) => ({
+      name, sets: sets.length, reps: `${Math.max(1, Math.min(...sets.map(x => x.reps)))}-${Math.max(...sets.map(x => x.reps))}`,
+      restSec: sets[0].restSec || 90,
+    })) });
+    setPhase('ready'); setMsg(`Repeating “${s.title}” — weights adjust from your last record and any drops.`);
+  }
+  function postAdjustment(exercise, delta, reason) {
+    if (!delta) return;
+    setAdjustments(prev => ({ ...prev, [exercise]: { factor: Math.min(1.3, Math.max(0.7, (prev[exercise]?.factor || 1) + delta)), reason } }));
+    fetch('/api/adjustments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exercise, delta, reason }) }).catch(() => {});
+  }
+
   function instructionFor(st, advice) {
     if (advice) return { weightKg: advice.weightKg, targetReps: advice.targetReps, why: advice.why, cue: advice.cue };
     const last = history[`${st.exercise}#${st.setNo}`] || history[`${st.exercise}#1`];
     const rec = recs[st.exercise];
-    return {
-      weightKg: rec ? rec.weightKg : (last && last.weightKg ? last.weightKg : ''),
-      targetReps: targetReps(st.target),
-      why: rec ? rec.why : (last ? `last time ${last.weightKg} kg × ${last.reps}` : 'first time — pick a weight you can control, 1–2 reps in reserve'),
-      cue: cueFor(st.exercise, st.setNo),
-    };
+    const adj = adjustments[st.exercise];
+    let w = rec ? rec.weightKg : (last && last.weightKg ? last.weightKg : '');
+    let why = rec ? rec.why : (last ? `last time ${last.weightKg} kg × ${last.reps}` : 'first time — pick a weight you can control, 1–2 reps in reserve');
+    // Template exercises may not be in plan recommendations: apply stored condition directly.
+    if (!rec && w && adj && Math.abs(adj.factor - 1) > 0.001) {
+      w = Math.max(2.5, Math.round(w * adj.factor / 2.5) * 2.5);
+      why = (adj.factor < 1 ? 'dropped last time — starting lighter. ' : 'strong last time — starting heavier. ') + (adj.reason || why);
+    }
+    return { weightKg: w, targetReps: targetReps(st.target), why, cue: cueFor(st.exercise, st.setNo) };
   }
   function applyInstruction(st, advice) {
     const ins = instructionFor(st, advice);
@@ -83,22 +171,18 @@ export default function Workout() {
     setReps(String(ins.targetReps));
     return ins;
   }
-  function announce(st, ins, prefix = '') {
-    const w = ins.weightKg ? `${ins.weightKg} kilos, ` : '';
-    speak(`${prefix}${st.exercise}, set ${st.setNo} of ${st.setsTotal}. ${w}${ins.targetReps} reps. ${ins.cue}.`, voiceRef.current);
-  }
 
   function start() {
-    setLogged([]); setStep(0); setStartedAt(Date.now()); setSummary(null); setMsg('');
-    if (steps[0]) { const ins = applyInstruction(steps[0], null); announce(steps[0], ins, `Let's go. ${day.title}. First up: `); }
+    setLogged([]); setStep(0); setStartedAt(Date.now()); setSummary(null); setMsg(''); setFeedback(null);
+    if (steps[0]) { const ins = applyInstruction(steps[0], null); say(startLine(day.title, steps[0], ins)); }
     setPhase('active');
   }
-  function startRest(sec, advice) {
+  function startRest(sec, advice, entry) {
     setRestTotal(sec); setTimer(sec); setPhase('rest'); clearInterval(iv.current);
     if (next) {
       const ins = instructionFor(next, advice);
       setCoach(ins);
-      speak(`Rest ${sec} seconds. Next: ${next.exercise}, set ${next.setNo}, ${ins.weightKg ? ins.weightKg + ' kilos, ' : ''}${ins.targetReps} reps. ${ins.cue}.`, voiceRef.current);
+      say(restLine(sec, next, ins, entry, advice));
     }
     iv.current = setInterval(() => setTimer(t => {
       if (t <= 1) {
@@ -107,7 +191,7 @@ export default function Workout() {
         advance(advice);
         return 0;
       }
-      if (t === 11) speak('Ten seconds. Get ready.', voiceRef.current);
+      if (t === 11) say('Ten seconds. Get ready, shake it out.');
       return t - 1;
     }), 1000);
   }
@@ -116,9 +200,9 @@ export default function Workout() {
     const { logged: lg, step: st } = stateRef.current;
     const nxt = steps[st + 1];
     if (nxt) {
-      setStep(st + 1);
+      setStep(st + 1); setFeedback(null);
       const ins = applyInstruction(nxt, advice || null);
-      announce(nxt, ins, 'Rest over. ');
+      say(restOverLine(nxt, ins));
       setPhase('active');
     } else finish(lg);
   }
@@ -130,20 +214,34 @@ export default function Workout() {
     const all = [...logged, entry];
     setLogged(all);
     stateRef.current = { logged: all, step };
-    // Live coaching: adjust next set from the set just logged.
+    const prev = [...logged].reverse().find(x => x.exercise === cur.exercise) || null;
     const sameExercise = next && next.exerciseIdx === cur.exerciseIdx;
-    const advice = sameExercise ? nextSetAdvice(entry, cur.target) : null;
-    if (advice) setMsg(`${advice.praise} ${entry.weightKg} kg × ${entry.reps} logged — next set ${advice.weightKg} kg × ${advice.targetReps} (${advice.why}).`);
-    else if (next) setMsg(`${entry.exercise} done — ${entry.weightKg} kg × ${entry.reps} logged.`);
-    if (next) startRest(cur.restSec, advice);
-    else { speak('Final set done. Workout complete. Great work!', voiceRef.current); finish(all); }
+    const advice = nextSetAdvice(entry, cur.target, prev, feedback);
+    // Conditions persist even on the last set of an exercise: future sessions adjust.
+    postAdjustment(entry.exercise, advice.futureFactorDelta, advice.why);
+    setFeedback(null);
+    if (sameExercise) setMsg(`${loggedLine(entry, advice)} Next set ${advice.weightKg} kg × ${advice.targetReps} — ${advice.why}.`);
+    else if (next) setMsg(`${loggedLine(entry, advice)} ${entry.exercise} done. ${advice.why}.`);
+    if (next) startRest(cur.restSec, sameExercise ? advice : null, entry);
+    else { say(finishLine()); finish(all); }
+  }
+  // Rest-screen quick adjust: immediately change the upcoming set + future.
+  function restAdjust(kind) {
+    if (!next || !coach) return;
+    const delta = kind === 'dropped' ? -0.05 : 0.05;
+    const w = coach.weightKg ? Math.max(2.5, Math.round(coach.weightKg * (kind === 'dropped' ? 0.9 : 1.1) / 2.5) * 2.5) : coach.weightKg;
+    const why = kind === 'dropped' ? 'too heavy — dropped the next set weight, future start adjusted down' : 'too easy — raised the next set weight, future start adjusted up';
+    const ins = { ...coach, weightKg: w, why };
+    setCoach(ins); setMsg(why);
+    postAdjustment(next.exercise, delta, why);
+    say(kind === 'dropped' ? `No problem, we adjust. Next set lighter: ${w} kilos. Clean form first.` : `Love it. Going heavier next set: ${w} kilos.`);
   }
   function skipExercise() {
     if (!cur) return;
     const idx = steps.findIndex((s, i) => i > step && s.exerciseIdx !== cur.exerciseIdx);
     clearInterval(iv.current); setTimer(0);
     if (idx === -1) finish(logged);
-    else { setStep(idx); const ins = applyInstruction(steps[idx], null); announce(steps[idx], ins, 'Skipped. Next: '); setPhase('active'); }
+    else { setStep(idx); const ins = applyInstruction(steps[idx], null); say(`Skipped, no problem. ${restOverLine(steps[idx], ins)}`); setPhase('active'); }
   }
   async function finish(all) {
     clearInterval(iv.current); setTimer(0);
@@ -169,20 +267,51 @@ export default function Workout() {
       {voice ? '🔊 Voice coach ON' : '🔇 Voice coach OFF'}
     </button>
   );
+  const voicePicker = voices.length > 1 && (
+    <label className="muted" style={{ display: 'block', textAlign: 'center', margin: '6px 0' }}>Coach voice{' '}
+      <select value={voiceName} onChange={e => chooseVoice(e.target.value)} style={{ minHeight: 44, maxWidth: '90%' }}>
+        <option value="">Best natural voice (auto)</option>
+        {voices.map(v => <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>)}
+      </select>
+    </label>
+  );
 
   if (!day) return <p>Loading…</p>;
 
   if (phase === 'ready') return (
     <div>
       <h1>{day.title}</h1>
-      <p className="muted">Live coach mode — I’ll tell you each exercise, set, weight and reps, adjust the next set from what you just did, give form cues, and time your rest.</p>
+      <p className="muted">Your coach will talk you through it set by set — what to do, what weight, how many reps, form cues, and rest. If reps drop or a set feels too heavy, the next set and your future starting weight adjust automatically.</p>
       <div className="card">{day.exercises.map((e, i) => (
-        <p key={e.name}><b>{i + 1}. {e.name}</b> <span className="muted">{e.sets} sets × {e.reps} reps · rest {e.restSec}s{prs[e.name] ? ` · PR ${prs[e.name]} kg` : ''}{recs[e.name] ? ` · Start ${recs[e.name].weightKg} kg (${recs[e.name].basis})` : ''}</span><br /><span className="muted">🎯 {cueFor(e.name, 1)}</span></p>
+        <p key={e.name + i}><b>{i + 1}. {e.name}</b> <span className="muted">{e.sets} sets × {e.reps} reps · rest {e.restSec}s{prs[e.name] ? ` · PR ${prs[e.name]} kg` : ''}{recs[e.name] ? ` · Start ${recs[e.name].weightKg} kg` : ''}{adjustments[e.name] && Math.abs(adjustments[e.name].factor - 1) > 0.001 ? ` · ${adjustments[e.name].factor < 1 ? 'starting lighter (dropped last time)' : 'starting heavier (strong last time)'}` : ''}</span><br /><span className="muted">🎯 {cueFor(e.name, 1)}</span></p>
       ))}
         <p className="muted">{steps.length} sets total</p></div>
       {msg && <p>{msg}</p>}
       <div className="row" style={{ justifyContent: 'center', margin: '8px 0' }}>{voiceBtn}</div>
+      {voicePicker}
       <button className="bigbtn" onClick={start}>▶ Start Workout</button>
+      <button className="ghost bigbtn" onClick={() => saveTemplate({ title: day.title, exercises: day.exercises })}>💾 Save this workout</button>
+
+      <div className="card"><h3>📁 Your saved workouts</h3>
+        {templates.length === 0 && <p className="muted">None yet — save today’s workout or add a preset below, then reopen it anytime.</p>}
+        {templates.map(t => (
+          <p key={t.id}><b>{t.title}</b> <span className="muted">{(t.exercises || []).length} exercises</span>{' '}
+            <button className="ghost" style={{ minHeight: 44 }} onClick={() => { setDay({ title: t.title, exercises: t.exercises }); setMsg(''); }}>Open</button>{' '}
+            <button className="ghost" style={{ minHeight: 44 }} onClick={() => deleteTemplate(t.id)}>Delete</button></p>
+        ))}
+        <p className="muted">Add a preset:</p>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+          {PRESETS.map(p => <button key={p.title} className="ghost" style={{ minHeight: 48 }} onClick={async () => { await saveTemplate(p); setDay(p); }}>{p.title}</button>)}
+          {planDay && day.title !== planDay.title && <button className="ghost" style={{ minHeight: 48 }} onClick={() => setDay(planDay)}>Today’s plan: {planDay.title}</button>}
+        </div>
+      </div>
+
+      {sessions.length > 0 && <div className="card"><h3>🔁 Repeat a past workout</h3>
+        {sessions.slice(0, 5).map(s => (
+          <p key={s.id}><b>{s.title}</b> <span className="muted">{new Date(s.date).toLocaleDateString('en-IN')} · {s.sets.length} sets</span>{' '}
+            <button className="ghost" style={{ minHeight: 44 }} onClick={() => repeatSession(s)}>Repeat</button></p>
+        ))}
+      </div>}
     </div>);
 
   if (phase === 'done' && summary) return (
@@ -194,6 +323,7 @@ export default function Workout() {
         {summary.all.map((s, i) => <p key={i} className="muted">{s.exercise} · set {s.setNo} — {s.weightKg} kg × {s.reps}</p>)}</div>
       {summary.insight && <div className="card"><h3>🧠 Coach insight <span className="muted">({summary.insightSource === 'llm' ? 'AI' : 'rule-based'})</span></h3><p>{summary.insight}</p>
         <p className="muted">Saved to vector memory{summary.similarCount ? ` · ${summary.similarCount} similar past session(s) recalled` : ''}</p></div>}
+      <button className="ghost bigbtn" onClick={() => saveTemplate({ title: day.title, exercises: day.exercises })}>💾 Save this workout for next time</button>
       <a href="/dashboard"><button className="bigbtn">Back to dashboard</button></a>
       <button className="ghost bigbtn" onClick={() => setPhase('ready')}>Do it again</button>
     </div>);
@@ -212,6 +342,10 @@ export default function Workout() {
           <div className="big">{coach.weightKg ? `${coach.weightKg} kg × ` : ''}{coach.targetReps} reps</div>
           <p className="muted">{coach.why}</p>
           <p>🎯 {coach.cue}</p>
+          <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
+            <button className="ghost" style={{ minHeight: 52, flex: 1 }} onClick={() => restAdjust('dropped')}>⬇ Too heavy / dropped</button>
+            <button className="ghost" style={{ minHeight: 52, flex: 1 }} onClick={() => restAdjust('easy')}>⬆ Too easy</button>
+          </div>
         </div>}
         <div className="row" style={{ justifyContent: 'center' }}>
           <button className="bigbtn half" onClick={() => { setTimer(t => t + 30); setRestTotal(t => t + 30); }}>+30s</button>
@@ -222,7 +356,6 @@ export default function Workout() {
       <button className="ghost" onClick={() => finish(logged)}>End workout & save</button>
     </div>);
 
-  // active / saving
   const last = cur ? history[`${cur.exercise}#${cur.setNo}`] : null;
   return (
     <div>
@@ -242,6 +375,11 @@ export default function Workout() {
           <button className="ghost step" onClick={() => setReps(String(Math.max(0, (+reps || 0) - 1)))}>−</button>
           <input type="number" inputMode="numeric" value={reps} onChange={e => setReps(e.target.value)} placeholder="reps" />
           <button className="ghost step" onClick={() => setReps(String((+reps || 0) + 1))}>+</button></div>
+        <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
+          <button className="ghost" style={{ minHeight: 52, flex: 1, outline: feedback === 'dropped' ? '2px solid currentColor' : 'none' }} onClick={() => setFeedback(feedback === 'dropped' ? null : 'dropped')}>⬇ Too heavy / dropped it</button>
+          <button className="ghost" style={{ minHeight: 52, flex: 1, outline: feedback === 'easy' ? '2px solid currentColor' : 'none' }} onClick={() => setFeedback(feedback === 'easy' ? null : 'easy')}>⬆ Too easy</button>
+        </div>
+        {feedback && <p className="muted">{feedback === 'dropped' ? 'Marked dropped — next set and future starting weight will go lighter when you log.' : 'Marked too easy — next set and future starting weight will go heavier when you log.'}</p>}
         {msg && <p>{msg}</p>}
         <button className="bigbtn" disabled={phase === 'saving'} onClick={logSet}>{phase === 'saving' ? 'Saving…' : next ? '✓ Log set — start rest' : '✓ Log final set & finish'}</button>
         <div className="row" style={{ justifyContent: 'center' }}>{voiceBtn}</div>

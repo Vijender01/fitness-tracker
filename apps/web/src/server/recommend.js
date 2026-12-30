@@ -5,7 +5,7 @@ const LOWER=/squat|deadlift|leg press|hip thrust|romanian|rdl|lunge/i;
 export function parseRange(range){const m=String(range||'').match(/(\d+)\s*-\s*(\d+)/);
   if(m)return{lo:+m[1],hi:+m[2]};const n=parseInt(range)||10;return{lo:n,hi:n};}
 const round25=v=>Math.max(0,Math.round(v/2.5)*2.5);
-export function recommend(exercise,targetRange,sessions=[]){
+export function recommend(exercise,targetRange,sessions=[],adjustment=null){
   const sets=[];
   for(const s of sessions){ // sessions newest first
     const ex=(s.sets||[]).filter(x=>x.exercise===exercise&&x.weightKg>0)
@@ -21,14 +21,18 @@ export function recommend(exercise,targetRange,sessions=[]){
   let adj=0,why='in target rep range — keep weight, add reps';
   if(avgR>=hi){adj=step;why=`hit top of rep range — +${step} kg`;}
   else if(avgR<lo){adj=-2.5;why='below rep range — drop 2.5 kg and rebuild reps';}
-  const weightKg=round25(avgW+adj);
+  let weightKg=round25(avgW+adj);
+  if(adjustment&&adjustment.factor&&Math.abs(adjustment.factor-1)>0.001){
+    weightKg=Math.max(2.5,round25(weightKg*adjustment.factor));
+    why=(adjustment.factor<1?'dropped last time — starting lighter. ':'strong last time — starting heavier. ')+(adjustment.reason||why);
+  }
   return{weightKg,lastSets:sets.map(x=>x.weightKg),lastReps:sets.map(x=>x.reps),
     avgWeight:Math.round(avgW*10)/10,avgReps:Math.round(avgR*10)/10,adjustment:adj,why,
     basis:`avg of your last ${sets.length} set${sets.length>1?'s':''}: ${sets.map(x=>x.weightKg).join('/')} kg`};
 }
-export function recommendationsFor(plan,sessions){
+export function recommendationsFor(plan,sessions,adjustments={}){
   const out={};
   (plan?.workout||[]).forEach(d=>d.exercises.forEach(e=>{
-    const r=recommend(e.name,e.reps,sessions);if(r)out[e.name]=r;}));
+    const r=recommend(e.name,e.reps,sessions,adjustments[e.name]);if(r)out[e.name]=r;}));
   return out;
 }
