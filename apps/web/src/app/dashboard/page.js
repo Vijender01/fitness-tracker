@@ -5,7 +5,11 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  useEffect(()=>{fetch('/api/dashboard').then(r=>r.json()).then(j=>{if(j.error)location.href='/';else setD(j);});},[]);
  if(!d)return <p>Loading…</p>;const p=d.profile;
  if(!p)return <div className="card"><h2>Welcome!</h2><p><a href="/onboarding">Set up your personalised plan →</a></p></div>;
- const day=p.plan.workout[new Date().getDay()%p.plan.workout.length];
+ const weekday=((new Date().getDay()+6)%7)+1;
+ const customDay=(d.customProgram?.days||[]).find(x=>x.weekday===weekday);
+ const isCustom=!!(d.customProgram&&customDay&&!customDay.isRest&&(customDay.exercises||[]).length);
+ const isCustomRest=!!(d.customProgram&&customDay&&customDay.isRest);
+ const day=isCustom?{title:customDay.title||d.customProgram.name,exercises:customDay.exercises}:p.plan.workout[new Date().getDay()%p.plan.workout.length];
  const pct=(v,t)=>Math.min(100,Math.round(v/t*100));
  async function addWater(ml){const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml})});const j=await r.json();setD({...d,waterMl:j.waterMl});}
  async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setD({...d,ai:j.ai||d.ai});setBusy(false);}
@@ -23,10 +27,12 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
   <div className="row"><button onClick={()=>addWater(250)}>+250ml</button><button className="ghost" onClick={()=>addWater(500)}>+500ml</button></div></div>
  </div>
  {warnings.map(w=><Why key={w.kind} label={w.text} content={w.why}/>)}
- <div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>Today's workout</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>
+ <div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>{isCustom?`My Program · ${d.customProgram.name}`:isCustomRest?'My Program · Rest day':"Today's workout"}</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>
  <p className="muted" style={{fontSize:13}}>Order: big lifts first while fresh, isolation after.<Why content={{title:'Why this exercise order?',lines:['Compound lifts (squat, press, row) come first while you are fresh — they need the most strength, balance and focus, and they drive most of your progress.','Isolation work (curls, lateral raises, extensions) comes after, when the target muscle is already warm and a lighter, controlled weight is exactly right.','Returning after a break or with joint pain? The Workout page will suggest flipping this — isolation/warm-up first — and starting lighter. Your choice either way.']}}/></p>
  {day.exercises.map(e=><p key={e.name}>{e.name} — {e.sets} × {e.reps} · rest {e.restSec}s{d.recommendations?.[e.name]?` · 🎯 ${d.recommendations[e.name].weightKg} kg`:''}</p>)}
- <a href="/workout"><button className="bigbtn" style={{background:"#fff",color:"#221c35"}}>▶ Start Workout</button></a></div>
+ {isCustomRest&&<p>🌙 Rest day in your program — recover, eat, sleep. Generated plan below only if you still want to train.</p>}
+ <a href="/workout"><button className="bigbtn" style={{background:"#fff",color:"#221c35"}}>▶ Start Workout</button></a>
+ <p style={{margin:'4px 0'}}><a href="/program" style={{color:'#fff',fontWeight:700}}>🗓️ Edit my program</a></p></div>
  <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback'})</span></h2>
  <p><a href="/settings">{d.ai?.own?'Change model':'Use your own AI account'}</a></p>
  {d.ai?.lastError&&<p style={{color:'#f87171'}}>{d.ai.lastError} <a href="/settings">Fix in Settings</a></p>}

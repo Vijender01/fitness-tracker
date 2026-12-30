@@ -30,9 +30,11 @@ export function recommend(exercise,targetRange,sessions=[],adjustment=null){
     avgWeight:Math.round(avgW*10)/10,avgReps:Math.round(avgR*10)/10,adjustment:adj,why,
     basis:`avg of your last ${sets.length} set${sets.length>1?'s':''}: ${sets.map(x=>x.weightKg).join('/')} kg`};
 }
-export function recommendationsFor(plan,sessions,adjustments={}){
+export function recommendationsFor(plan,sessions,adjustments={},extraExercises=[]){
   const out={};
-  (plan?.workout||[]).forEach(d=>d.exercises.forEach(e=>{
-    const r=recommend(e.name,e.reps,sessions,adjustments[e.name]);if(r)out[e.name]=r;}));
+  const all=[...(plan?.workout||[]).flatMap(d=>d.exercises),...extraExercises];
+  all.forEach(e=>{
+    if(out[e.name])return;
+    const r=recommend(e.name,e.reps,sessions,adjustments[e.name]);if(r)out[e.name]=r;});
   return out;
 }

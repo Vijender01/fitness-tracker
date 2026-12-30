@@ -26,6 +26,7 @@ model User {
   memories     MemoryEmbedding[]
   templates    WorkoutTemplate[]
   adjustments  ExerciseAdjustment[]
+  customPrograms CustomProgram[]
 }
 
 model Profile {
@@ -170,4 +171,31 @@ model AiConnection {
   model        String
   lastError    String?
   createdAt    DateTime @default(now())
+}
+
+// Custom weekly program built by the user (intermediate/pro): Mon-Sun days,
+// each with own title/rest flag and exercises JSON
+// [{name,sets,reps,restSec,startWeightKg,muscle}]. Additive; existing
+// templates/programs/data untouched. One program may be active.
+model CustomProgram {
+  id        String             @id @default(cuid())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  isActive  Boolean            @default(false)
+  days      CustomProgramDay[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+}
+
+model CustomProgramDay {
+  id        String        @id @default(cuid())
+  programId String
+  program   CustomProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  weekday   Int           // 1 = Monday ... 7 = Sunday
+  title     String        @default("")
+  isRest    Boolean       @default(false)
+  exercises Json          @default("[]")
+
+  @@unique([programId, weekday])
 }

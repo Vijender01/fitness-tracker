@@ -70,6 +70,7 @@ export default function Workout() {
   const [feedback, setFeedback] = useState(null); // 'dropped' | 'easy'
   const [coach, setCoach] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [customInfo, setCustomInfo] = useState(null); // {programName, rest} when active custom program drives today
   const [gentlerApplied, setGentlerApplied] = useState(false);
   const origExercises = useRef(null);
   const gentle = gentlerPlan(profile);
@@ -85,7 +86,7 @@ export default function Workout() {
     const out = [];
     day.exercises.forEach((e, ei) => {
       for (let s = 1; s <= e.sets; s++)
-        out.push({ exercise: e.name, exerciseIdx: ei, setNo: s, setsTotal: e.sets, target: e.reps, restSec: e.restSec });
+        out.push({ exercise: e.name, exerciseIdx: ei, setNo: s, setsTotal: e.sets, target: e.reps, restSec: e.restSec, startWeightKg: e.startWeightKg || 0, muscle: e.muscle || '' });
     });
     return out;
   }, [day]);
@@ -104,7 +105,15 @@ export default function Workout() {
       if (j.error) return location.href = '/';
       if (!j.profile) return location.href = '/onboarding';
       const d = j.profile.plan.workout[new Date().getDay() % j.profile.plan.workout.length];
-      setPlanDay(d); setDay(d); setProfile(j.profile); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
+      setPlanDay(d);
+      const weekday = ((new Date().getDay() + 6) % 7) + 1;
+      const customDay = (j.customProgram?.days || []).find(x => x.weekday === weekday);
+      if (j.customProgram && customDay && !customDay.isRest && (customDay.exercises || []).length) {
+        setDay({ title: customDay.title || j.customProgram.name, exercises: customDay.exercises });
+        setCustomInfo({ programName: j.customProgram.name, rest: false });
+      } else if (j.customProgram && customDay && customDay.isRest) {
+        setDay(d); setCustomInfo({ programName: j.customProgram.name, rest: true });
+      } else setDay(d); setProfile(j.profile); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
       const h = {};
       (j.sessions || []).forEach(s => s.sets.forEach(x => {
         const k = `${x.exercise}#${x.setNo}`;
@@ -163,8 +172,8 @@ export default function Workout() {
     const last = history[`${st.exercise}#${st.setNo}`] || history[`${st.exercise}#1`];
     const rec = recs[st.exercise];
     const adj = adjustments[st.exercise];
-    let w = rec ? rec.weightKg : (last && last.weightKg ? last.weightKg : '');
-    let why = rec ? rec.why : (last ? `last time ${last.weightKg} kg × ${last.reps}` : 'first time — pick a weight you can control, 1–2 reps in reserve');
+    let w = rec ? rec.weightKg : (last && last.weightKg ? last.weightKg : (st.startWeightKg || ''));
+    let why = rec ? rec.why : (last ? `last time ${last.weightKg} kg × ${last.reps}` : (st.startWeightKg ? `your program starting weight ${st.startWeightKg} kg — history takes over after you log it` : 'first time — pick a weight you can control, 1–2 reps in reserve'));
     // Template exercises may not be in plan recommendations: apply stored condition directly.
     if (!rec && w && adj && Math.abs(adj.factor - 1) > 0.001) {
       w = Math.max(2.5, Math.round(w * adj.factor / 2.5) * 2.5);
@@ -293,6 +302,13 @@ export default function Workout() {
   if (phase === 'ready') return (
     <div>
       <h1>{day.title}</h1>
+      {customInfo && <div className="card" style={{ padding: '12px 18px' }}>
+        <p style={{ margin: '4px 0' }}>{customInfo.rest
+          ? <>🌙 <b>Rest day</b> in your program “{customInfo.programName}”. Below is your generated plan if you still want to train — your choice.</>
+          : <>🗓️ Today from your program <b>“{customInfo.programName}”</b> — coach follows your exercises, sets, reps and rest.</>}
+          {' '}<a href="/program">Edit my program</a></p>
+      </div>}
+      {!customInfo && <p className="muted">Want your own week? <a href="/program">Build My Program 🗓️</a> — your days, your exercises.</p>}
       <p className="muted">Your coach will talk you through it set by set — what to do, what weight, how many reps, form cues, and rest. If reps drop or a set feels too heavy, the next set and your future starting weight adjust automatically.</p>
       {gentle && <div className="card" style={{ padding: '14px 18px' }}>
         <p style={{ margin: '4px 0' }}><b>{gentle.headline}</b><Why content={gentle.why} /></p>
