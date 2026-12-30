@@ -108,6 +108,8 @@ export const EXERCISE_REFS = {
   'Plank': ref('plank','Core, abs, glutes',['Straight line head to heels','Brace abs, squeeze glutes','Breathe steadily'],['Hips sagging or piking','Holding breath'],'Jeff Nippard plank form'),
 };
 
+export const EXERCISE_LIBRARY = Object.entries(EXERCISE_REFS).map(([name, r]) => ({ name, muscles: r.muscles, pattern: r.pattern }));
+
 export function exerciseRef(name) {
   if (EXERCISE_REFS[name]) return EXERCISE_REFS[name];
   const n = (name || '').toLowerCase();
