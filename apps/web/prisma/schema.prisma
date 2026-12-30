@@ -134,3 +134,14 @@ model ExerciseAdjustment {
 
   @@unique([userId, exercise])
 }
+
+// Trusted evidence-based references served from the backend (seeded).
+model ReferenceSource {
+  id          String @id
+  name        String
+  url         String
+  supports    String
+  evidence    String
+  credibility String
+  principle   String
+}

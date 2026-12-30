@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ExerciseDemo from '../../components/ExerciseDemo';
+import { PROGRAMS, SOURCES, exerciseRef } from '../../lib/references';
 import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking, listVoices, startLine, restLine, restOverLine, finishLine, loggedLine } from '../../lib/coach';
 
 function targetReps(range) { const { lo, hi } = parseRange(range); return Math.round((lo + hi) / 2); }
@@ -283,7 +285,7 @@ export default function Workout() {
       <h1>{day.title}</h1>
       <p className="muted">Your coach will talk you through it set by set — what to do, what weight, how many reps, form cues, and rest. If reps drop or a set feels too heavy, the next set and your future starting weight adjust automatically.</p>
       <div className="card">{day.exercises.map((e, i) => (
-        <p key={e.name + i}><b>{i + 1}. {e.name}</b> <span className="muted">{e.sets} sets × {e.reps} reps · rest {e.restSec}s{prs[e.name] ? ` · PR ${prs[e.name]} kg` : ''}{recs[e.name] ? ` · Start ${recs[e.name].weightKg} kg` : ''}{adjustments[e.name] && Math.abs(adjustments[e.name].factor - 1) > 0.001 ? ` · ${adjustments[e.name].factor < 1 ? 'starting lighter (dropped last time)' : 'starting heavier (strong last time)'}` : ''}</span><br /><span className="muted">🎯 {cueFor(e.name, 1)}</span></p>
+        <p key={e.name + i}><b>{i + 1}. {e.name}</b> <span className="muted">{e.sets} sets × {e.reps} reps · rest {e.restSec}s{prs[e.name] ? ` · PR ${prs[e.name]} kg` : ''}{recs[e.name] ? ` · Start ${recs[e.name].weightKg} kg` : ''}{adjustments[e.name] && Math.abs(adjustments[e.name].factor - 1) > 0.001 ? ` · ${adjustments[e.name].factor < 1 ? 'starting lighter (dropped last time)' : 'starting heavier (strong last time)'}` : ''}</span><br /><span className="muted">🎯 {cueFor(e.name, 1)} · Muscles: {exerciseRef(e.name).muscles}</span><br /><a href={exerciseRef(e.name).youtube} target="_blank" rel="noreferrer">▶ Form video search</a> <span className="muted">({exerciseRef(e.name).youtubeLabel})</span> · <a href="/sources">Trusted sources</a></p>
       ))}
         <p className="muted">{steps.length} sets total</p></div>
       {msg && <p>{msg}</p>}
@@ -291,6 +293,21 @@ export default function Workout() {
       {voicePicker}
       <button className="bigbtn" onClick={start}>▶ Start Workout</button>
       <button className="ghost bigbtn" onClick={() => saveTemplate({ title: day.title, exercises: day.exercises })}>💾 Save this workout</button>
+
+      <div className="card"><h3>🛡️ Proven goal programs</h3>
+        <p className="muted">Evidence-based programs with sources you can check. <a href="/sources">See trusted sources ↗</a></p>
+        {PROGRAMS.map(pr => (
+          <div key={pr.id} style={{borderTop:'1px solid rgba(127,127,127,.25)',padding:'10px 0'}}>
+            <p><b>{pr.goal}</b> <span className="muted">{pr.badge}</span><br />{pr.tagline}</p>
+            <p className="muted"><b>Why this works:</b> {pr.why}</p>
+            <p className="muted">{pr.rules.join(' · ')}</p>
+            <p className="muted">Sources: {pr.sourceIds.map(id=>{const so=SOURCES.find(x=>x.id===id);return so?<span key={id}><a href={so.url} target="_blank" rel="noreferrer">{so.name.split('—')[0].trim()} ↗</a>{' '}</span>:null;})}</p>
+            <div className="row" style={{flexWrap:'wrap',gap:8}}>
+              {pr.days.map(d=><button key={d.title} className="ghost" style={{minHeight:48}} onClick={()=>{setDay(d);setMsg(pr.goal+' loaded — tap Start Workout.');window.scrollTo({top:0,behavior:'smooth'});}}>{d.title.replace(pr.goal+' — ','')}</button>)}
+              <button className="ghost" style={{minHeight:48}} onClick={async()=>{for(const d of pr.days) await saveTemplate(d); setMsg(pr.goal+' saved to your workouts.');}}>💾 Save program</button>
+            </div>
+          </div>))}
+      </div>
 
       <div className="card"><h3>📁 Your saved workouts</h3>
         {templates.length === 0 && <p className="muted">None yet — save today’s workout or add a preset below, then reopen it anytime.</p>}
@@ -364,6 +381,11 @@ export default function Workout() {
       <div className="card" style={{ textAlign: 'center' }}>
         <div className="muted">Now do</div>
         <h1 style={{ margin: '6px 0' }}>{cur.exercise}</h1>
+        <ExerciseDemo pattern={exerciseRef(cur.exercise).pattern} size={130} label={cur.exercise} />
+        <p className="muted">Muscles: {exerciseRef(cur.exercise).muscles}</p>
+        <p className="muted">Form: {exerciseRef(cur.exercise).cues.join(' · ')}</p>
+        <p className="muted">Avoid: {exerciseRef(cur.exercise).mistakes.join(' · ')}</p>
+        <p><a href={exerciseRef(cur.exercise).youtube} target="_blank" rel="noreferrer">▶ Watch form reference</a> <span className="muted">({exerciseRef(cur.exercise).youtubeLabel})</span> · <a href={exerciseRef(cur.exercise).sourceUrl} target="_blank" rel="noreferrer">{exerciseRef(cur.exercise).sourceName} ↗</a></p>
         <div className="big">Set {cur.setNo} · {coach ? `${coach.weightKg ? coach.weightKg + ' kg × ' : ''}${coach.targetReps} reps` : `${cur.target} reps`}</div>
         {coach && <p>🎯 <b>{coach.cue}</b></p>}
         {coach && <p className="muted">{coach.why}{last ? ` · last time ${last.weightKg} kg × ${last.reps}` : ''}</p>}
