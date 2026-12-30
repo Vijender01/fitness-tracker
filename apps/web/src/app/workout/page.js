@@ -381,7 +381,7 @@ export default function Workout() {
       <div className="card" style={{ textAlign: 'center' }}>
         <div className="muted">Now do</div>
         <h1 style={{ margin: '6px 0' }}>{cur.exercise}</h1>
-        <ExerciseDemo pattern={exerciseRef(cur.exercise).pattern} size={130} label={cur.exercise} />
+        <ExerciseDemo pattern={exerciseRef(cur.exercise).pattern} size={320} label={cur.exercise} />
         <p className="muted">Muscles: {exerciseRef(cur.exercise).muscles}</p>
         <p className="muted">Form: {exerciseRef(cur.exercise).cues.join(' · ')}</p>
         <p className="muted">Avoid: {exerciseRef(cur.exercise).mistakes.join(' · ')}</p>

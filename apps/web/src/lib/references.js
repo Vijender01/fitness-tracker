@@ -56,38 +56,46 @@ const yt = q => `https://www.youtube.com/results?search_query=${encodeURICompone
 const ref = (pattern, muscles, cues, mistakes, q) => ({ pattern, muscles, cues, mistakes, youtube: yt(q), youtubeLabel: 'YouTube search (Jeff Nippard / RP form guides)', sourceUrl: 'https://exrx.net/Notes/Notes', sourceName: 'ExRx exercise notes' });
 
 export const EXERCISE_REFS = {
-  'Bench Press': ref('press','Chest, front delts, triceps',['Shoulder blades pinned, feet planted','Bar to mid-chest, controlled negative','Press up and slightly back'],['Bouncing bar off chest','Elbows flared 90°','Lifting hips off bench'],'Jeff Nippard bench press form'),
-  'Incline Dumbbell Press': ref('press','Upper chest, front delts, triceps',['30° incline, wrists straight','Deep stretch at bottom','Press without clanking dumbbells'],['Bench too steep (becomes shoulder press)','Half reps'],'Jeff Nippard incline dumbbell press form'),
-  'Seated Dumbbell Shoulder Press': ref('press','Front/side delts, triceps',['Back supported, ribs down','Press overhead, biceps by ears','Slow negative to ear level'],['Arching lower back','Dropping dumbbells too low/fast'],'Renaissance Periodization dumbbell shoulder press form'),
+  'Bench Press': ref('bench','Chest, front delts, triceps',['Shoulder blades pinned, feet planted','Bar to mid-chest, controlled negative','Press up and slightly back'],['Bouncing bar off chest','Elbows flared 90°','Lifting hips off bench'],'Jeff Nippard bench press form'),
+  'Incline Dumbbell Press': ref('inclinePress','Upper chest, front delts, triceps',['30° incline, wrists straight','Deep stretch at bottom','Press without clanking dumbbells'],['Bench too steep (becomes shoulder press)','Half reps'],'Jeff Nippard incline dumbbell press form'),
+  'Seated Dumbbell Shoulder Press': ref('shoulderPress','Front/side delts, triceps',['Back supported, ribs down','Press overhead, biceps by ears','Slow negative to ear level'],['Arching lower back','Dropping dumbbells too low/fast'],'Renaissance Periodization dumbbell shoulder press form'),
   'Lateral Raise': ref('lateral','Side delts',['Lead with elbows, slight bend','Raise to shoulder height','Slow negative, pause at top'],['Swinging / using traps','Going too heavy'],'Jeff Nippard lateral raise form'),
-  'Rear Delt Fly': ref('fly','Rear delts, upper back',['Hinge or machine, soft elbows','Open arms wide, squeeze rear delts','No shrugging'],['Using momentum','Turning it into a row'],'Renaissance Periodization rear delt fly form'),
-  'Face Pull': ref('row','Rear delts, rotator cuff, upper back',['Rope to forehead, elbows high','Rotate thumbs back at end','Squeeze shoulder blades'],['Pulling to chest','Too heavy, leaning back'],'Jeff Nippard face pull form'),
+  'Rear Delt Fly': ref('rearFly','Rear delts, upper back',['Hinge or machine, soft elbows','Open arms wide, squeeze rear delts','No shrugging'],['Using momentum','Turning it into a row'],'Renaissance Periodization rear delt fly form'),
+  'Face Pull': ref('facePull','Rear delts, rotator cuff, upper back',['Rope to forehead, elbows high','Rotate thumbs back at end','Squeeze shoulder blades'],['Pulling to chest','Too heavy, leaning back'],'Jeff Nippard face pull form'),
   'Lat Pulldown': ref('pulldown','Lats, biceps, upper back',['Chest up, slight lean back','Pull bar to upper chest, elbows down','Full stretch at top, slow negative'],['Pulling behind neck','Swinging torso'],'Jeff Nippard lat pulldown form'),
-  'Barbell Bent-Over Row': ref('row','Lats, upper back, biceps',['Flat back, hinge about 45°','Row bar to lower ribs','No torso bounce'],['Rounding lower back','Standing too upright'],'Renaissance Periodization barbell row form'),
-  'Seated Cable Row': ref('row','Mid-back, lats, biceps',['Tall chest, shoulders down','Pull handle to stomach, squeeze','Controlled stretch forward'],['Rocking torso','Shrugging'],'Jeff Nippard seated cable row form'),
-  'Barbell Curl': ref('curl','Biceps, forearms',['Elbows pinned at sides','Full stretch at bottom','Squeeze at top, slow negative, no swinging'],['Swinging hips','Elbows drifting forward'],'Jeff Nippard barbell curl form'),
-  'Incline Dumbbell Curl': ref('curl','Biceps (long head stretch)',['Arms hang behind torso','Curl without elbows moving forward','Slow negative into stretch'],['Sitting too upright','Partial reps'],'Jeff Nippard incline curl form'),
-  'Hammer Curl': ref('curl','Brachialis, brachioradialis, biceps',['Neutral grip, elbows pinned','Controlled tempo','Full range'],['Swinging','Rotating wrists'],'Jeff Nippard hammer curl form'),
-  'Cable Triceps Pushdown': ref('extension','Triceps',['Elbows locked at sides','Full lockout, squeeze','Slow return, forearms only move'],['Elbows drifting','Leaning bodyweight onto cable'],'Renaissance Periodization triceps pushdown form'),
-  'Overhead Cable Extension': ref('extension','Triceps (long head stretch)',['Elbows by ears, ribs down','Deep stretch behind head','Extend without flaring elbows'],['Arching back','Elbows wide'],'Jeff Nippard overhead triceps extension form'),
+  'Barbell Bent-Over Row': ref('bentRow','Lats, upper back, biceps',['Flat back, hinge about 45°','Row bar to lower ribs','No torso bounce'],['Rounding lower back','Standing too upright'],'Renaissance Periodization barbell row form'),
+  'Seated Cable Row': ref('cableRow','Mid-back, lats, biceps',['Tall chest, shoulders down','Pull handle to stomach, squeeze','Controlled stretch forward'],['Rocking torso','Shrugging'],'Jeff Nippard seated cable row form'),
+  'Barbell Curl': ref('barbellCurl','Biceps, forearms',['Elbows pinned at sides','Full stretch at bottom','Squeeze at top, slow negative, no swinging'],['Swinging hips','Elbows drifting forward'],'Jeff Nippard barbell curl form'),
+  'Incline Dumbbell Curl': ref('inclineCurl','Biceps (long head stretch)',['Arms hang behind torso','Curl without elbows moving forward','Slow negative into stretch'],['Sitting too upright','Partial reps'],'Jeff Nippard incline curl form'),
+  'Hammer Curl': ref('hammerCurl','Brachialis, brachioradialis, biceps',['Neutral grip, elbows pinned','Controlled tempo','Full range'],['Swinging','Rotating wrists'],'Jeff Nippard hammer curl form'),
+  'Cable Triceps Pushdown': ref('pushdown','Triceps',['Elbows locked at sides','Full lockout, squeeze','Slow return, forearms only move'],['Elbows drifting','Leaning bodyweight onto cable'],'Renaissance Periodization triceps pushdown form'),
+  'Overhead Cable Extension': ref('overheadExt','Triceps (long head stretch)',['Elbows by ears, ribs down','Deep stretch behind head','Extend without flaring elbows'],['Arching back','Elbows wide'],'Jeff Nippard overhead triceps extension form'),
   'Barbell Back Squat': ref('squat','Quads, glutes, core',['Brace core, chest up','Knees track over toes','Depth you can control, drive through full foot'],['Knees caving in','Heels lifting','Rounding back at bottom'],'Jeff Nippard squat form'),
-  'Romanian Deadlift': ref('hinge','Hamstrings, glutes',['Hips back, soft knees','Bar close to thighs, flat back','Stand tall, squeeze glutes, do not lean back'],['Squatting the weight down','Bar drifting away','Rounding back'],'Renaissance Periodization romanian deadlift form'),
-  'Leg Press': ref('squat','Quads, glutes',['Feet mid-plate, shoulder width','Lower until hips stay on pad','Push through heels/mid-foot'],['Locking knees hard','Lower back rounding off pad'],'Jeff Nippard leg press form'),
-  'Leg Extension': ref('extension','Quads',['Pad just above ankles','Squeeze quads at top','Slow negative'],['Kicking with momentum','Hips lifting'],'Renaissance Periodization leg extension form'),
-  'Leg Curl': ref('curl','Hamstrings',['Hips pressed into pad','Curl fully, squeeze hamstrings','Slow negative'],['Hips lifting','Partial reps'],'Jeff Nippard leg curl form'),
+  'Romanian Deadlift': ref('rdl','Hamstrings, glutes',['Hips back, soft knees','Bar close to thighs, flat back','Stand tall, squeeze glutes, do not lean back'],['Squatting the weight down','Bar drifting away','Rounding back'],'Renaissance Periodization romanian deadlift form'),
+  'Leg Press': ref('legPress','Quads, glutes',['Feet mid-plate, shoulder width','Lower until hips stay on pad','Push through heels/mid-foot'],['Locking knees hard','Lower back rounding off pad'],'Jeff Nippard leg press form'),
+  'Leg Extension': ref('legExtension','Quads',['Pad just above ankles','Squeeze quads at top','Slow negative'],['Kicking with momentum','Hips lifting'],'Renaissance Periodization leg extension form'),
+  'Leg Curl': ref('legCurl','Hamstrings',['Hips pressed into pad','Curl fully, squeeze hamstrings','Slow negative'],['Hips lifting','Partial reps'],'Jeff Nippard leg curl form'),
   'Standing Calf Raise': ref('calf','Calves (gastrocnemius)',['Full stretch at bottom, pause','Press through big toe','Slow negative'],['Bouncing','Half reps'],'Jeff Nippard calf raise form'),
-  'Cable Crunch': ref('crunch','Abs',['Hips still, curl ribs to pelvis','Exhale and squeeze abs','Controlled return'],['Pulling with arms/hips','Using momentum'],'Jeff Nippard cable crunch form'),
-  'Hanging Leg Raise': ref('crunch','Abs, hip flexors',['No swinging, posterior tilt','Raise legs by curling pelvis','Slow negative'],['Swinging','Only hip flexors, no ab curl'],'Renaissance Periodization hanging leg raise form'),
+  'Cable Crunch': ref('cableCrunch','Abs',['Hips still, curl ribs to pelvis','Exhale and squeeze abs','Controlled return'],['Pulling with arms/hips','Using momentum'],'Jeff Nippard cable crunch form'),
+  'Hanging Leg Raise': ref('legRaise','Abs, hip flexors',['No swinging, posterior tilt','Raise legs by curling pelvis','Slow negative'],['Swinging','Only hip flexors, no ab curl'],'Renaissance Periodization hanging leg raise form'),
+  'Dumbbell Bench Press': ref('bench','Chest, front delts, triceps',['Shoulder blades pinned, feet planted','Dumbbells to chest level, controlled negative','Press up without clanking'],['Bouncing at bottom','Elbows flared 90°'],'Jeff Nippard dumbbell bench press form'),
+  'Plank': ref('plank','Core, abs, glutes',['Straight line head to heels','Brace abs, squeeze glutes','Breathe steadily'],['Hips sagging or piking','Holding breath'],'Jeff Nippard plank form'),
 };
 
 export function exerciseRef(name) {
   if (EXERCISE_REFS[name]) return EXERCISE_REFS[name];
   const n = (name || '').toLowerCase();
-  const pattern = /squat|leg press|lunge/.test(n) ? 'squat' : /deadlift|hinge|good morning/.test(n) ? 'hinge'
-    : /pulldown|pull-up|chin/.test(n) ? 'pulldown' : /row/.test(n) ? 'row'
-    : /curl/.test(n) ? 'curl' : /pushdown|extension|kickback/.test(n) ? 'extension'
-    : /lateral|raise/.test(n) && !/calf|leg/.test(n) ? 'lateral' : /fly|pec/.test(n) ? 'fly'
-    : /crunch|leg raise|plank|sit/.test(n) ? 'crunch' : /calf/.test(n) ? 'calf'
-    : /press|push/.test(n) ? 'press' : 'generic';
+  const pattern = /leg press/.test(n) ? 'legPress' : /squat|lunge/.test(n) ? 'squat'
+    : /romanian|deadlift|hinge|good morning/.test(n) ? 'rdl'
+    : /pulldown|pull-up|chin/.test(n) ? 'pulldown' : /face pull/.test(n) ? 'facePull'
+    : /cable row|seated row/.test(n) ? 'cableRow' : /row/.test(n) ? 'bentRow'
+    : /incline.*curl/.test(n) ? 'inclineCurl' : /hammer/.test(n) ? 'hammerCurl'
+    : /leg curl/.test(n) ? 'legCurl' : /curl/.test(n) ? 'barbellCurl'
+    : /pushdown/.test(n) ? 'pushdown' : /overhead.*extension/.test(n) ? 'overheadExt'
+    : /leg extension/.test(n) ? 'legExtension' : /extension|kickback/.test(n) ? 'pushdown'
+    : /lateral/.test(n) ? 'lateral' : /rear|fly|pec/.test(n) ? 'rearFly'
+    : /plank/.test(n) ? 'plank' : /leg raise/.test(n) ? 'legRaise' : /crunch|sit/.test(n) ? 'cableCrunch'
+    : /calf/.test(n) ? 'calf' : /shoulder press|overhead press/.test(n) ? 'shoulderPress'
+    : /incline.*press/.test(n) ? 'inclinePress' : /press|push/.test(n) ? 'bench' : 'generic';
   return ref(pattern, 'See source for primary/secondary muscles', ['Controlled tempo, full range of motion', 'Slow negative, no swinging', 'Stop 1–2 reps from failure with good form'], ['Using momentum', 'Cutting range of motion short'], `Jeff Nippard ${name} form`);
 }
