@@ -1,8 +1,10 @@
 'use client';
-// Original anatomical exercise animations (drawn in code, no copied GIFs).
-// Articulated figure with correct start/end positions per exercise, equipment,
-// and primary muscles highlighted red — in the style of anatomy demo GIFs.
+// Exercise demos: licensed RepDB start/peak illustrations cross-faded as an
+// animated GIF-style demo (free tier, in-app use with attribution — see
+// lib/references.js). Falls back to the original in-code anatomical SVG
+// animation below if an image fails to load.
 import { useEffect, useRef, useState } from 'react';
+import { demoImages, REPDB_CREDIT } from '../lib/references';
 
 const SKIN = '#e9b48c', SKIN_D = '#d69a6b', RED = '#d92b2b', RED_D = '#a81d1d';
 const SHORTS = '#2b3a55', HAIR = '#2a211c', METAL = '#3c4450', METAL_L = '#8a94a3';
@@ -321,7 +323,7 @@ function scene(rawPattern, t) {
   }
 }
 
-export default function ExerciseDemo({ pattern = 'generic', size = 260, label = '', fixedT = null }) {
+function SvgDemo({ pattern = 'generic', size = 260, label = '', fixedT = null }) {
   const [t, setT] = useState(fixedT ?? 0.25);
   const raf = useRef(null);
   useEffect(() => {
@@ -349,6 +351,36 @@ export default function ExerciseDemo({ pattern = 'generic', size = 260, label = 
           <text x="44" y="224" fontSize="11.5" fontWeight="700" fill="#4a3f63" fontFamily="system-ui, sans-serif">{muscleLabel}</text>
         </g>
       </svg>
+    </div>
+  );
+}
+
+export default function ExerciseDemo({ pattern = 'generic', size = 260, label = '', fixedT = null }) {
+  const demo = demoImages(pattern, label);
+  const [frame, setFrame] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFrame(0); setFailed(false); }, [pattern, label]);
+  useEffect(() => {
+    if (!demo || demo.frames.length < 2 || fixedT != null) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(() => setFrame(f => (f + 1) % demo.frames.length), 900);
+    return () => clearInterval(id);
+  }, [demo?.slug, fixedT]);
+  if (!demo || failed) return <SvgDemo pattern={pattern} size={size} label={label} fixedT={fixedT} />;
+  const muscleLabel = LABELS[pattern] || LABELS[ALIAS[pattern]] || 'Target muscles';
+  return (
+    <div role="img" aria-label={label ? `Animated exercise demo: ${label}, ${muscleLabel}` : 'Animated exercise demo'}
+      style={{ width: '100%', maxWidth: size, margin: '0 auto', background: '#ffffff', borderRadius: 16, border: '1px solid rgba(60,40,90,.14)', boxShadow: '0 6px 22px rgba(80,50,160,.10)', padding: 6 }}>
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: '#eaf4fb' }}>
+        {demo.frames.map((src, i) => (
+          <img key={src} src={src} alt="" loading="lazy" onError={() => setFailed(true)}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: frame === i ? 1 : 0, transition: 'opacity .45s ease-in-out' }} />
+        ))}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 4px 2px' }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: '#4a3f63' }}>● {muscleLabel}</span>
+        <a href="https://repdb.co" target="_blank" rel="nofollow noopener noreferrer" style={{ fontSize: 10.5, color: '#8a7fa8', textDecoration: 'none', whiteSpace: 'nowrap' }}>{REPDB_CREDIT}</a>
+      </div>
     </div>
   );
 }
