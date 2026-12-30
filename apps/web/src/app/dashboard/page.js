@@ -1,4 +1,6 @@
 'use client';import {useEffect,useState} from 'react';
+import Why from '../../components/Why';
+import {displayTargets,whyProtein,whyCalories,whyCarbs,whyWater,foodWarnings} from '../../lib/nutrition';
 export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=useState('');const[review,setReview]=useState(null);const[busy,setBusy]=useState(false);
  useEffect(()=>{fetch('/api/dashboard').then(r=>r.json()).then(j=>{if(j.error)location.href='/';else setD(j);});},[]);
  if(!d)return <p>Loading…</p>;const p=d.profile;
@@ -8,17 +10,21 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  async function addWater(ml){const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml})});const j=await r.json();setD({...d,waterMl:j.waterMl});}
  async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setD({...d,ai:j.ai||d.ai});setBusy(false);}
  async function addWeight(){await fetch('/api/weight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weightKg:w})});location.reload();}
+ const t=displayTargets(p);const warnings=foodWarnings({protein:d.protein,carbs:d.carbs??null},p);
  const goalPct=Math.round((pct(d.calories,p.calories)+pct(d.protein,p.proteinG)+pct(d.waterMl,p.waterMl))/3);
  return(<div><p className="muted" style={{marginBottom:0}}>Hello 👋</p><h1 style={{marginTop:2}}>Today's progress</h1>
  <div className="card"><div className="ringwrap"><div className="ring" style={{background:`conic-gradient(var(--accent) ${goalPct}%, var(--ring-track) 0)`}}><div className="ringinner">{goalPct}%</div></div>
  <div><span className="pill">Daily goal</span><p className="muted">Calories, protein and water combined.<br/>Keep going — small steps daily 💪</p></div></div></div>
  <div className="grid">
-  <div className="card"><div className="muted">Calories</div><div className="big">{d.calories} / {p.calories}</div><div className="bar"><div style={{width:pct(d.calories,p.calories)+'%'}}/></div></div>
-  <div className="card"><div className="muted">Protein</div><div className="big">{d.protein}g / {p.proteinG}g</div><div className="bar"><div style={{width:pct(d.protein,p.proteinG)+'%'}}/></div></div>
-  <div className="card"><div className="muted">Water</div><div className="big">{(d.waterMl/1000).toFixed(2)}L / {(p.waterMl/1000).toFixed(1)}L</div><div className="bar"><div style={{width:pct(d.waterMl,p.waterMl)+'%'}}/></div>
+  <div className="card"><div className="muted">Calories<Why content={whyCalories(p)}/></div><div className="big">{d.calories} / {p.calories}</div><div className="bar"><div style={{width:pct(d.calories,p.calories)+'%'}}/></div></div>
+  <div className="card"><div className="muted">Protein<Why content={whyProtein(p)}/></div><div className="big">{d.protein}g / {p.proteinG}g</div><div className="bar"><div style={{width:pct(d.protein,p.proteinG)+'%'}}/></div></div>
+  <div className="card"><div className="muted">Carbs{t.carbsEstimated?' (est.)':''}<Why content={whyCarbs(p)}/></div><div className="big">{d.carbs??'—'}g / {t.carbsG}g</div><div className="bar"><div style={{width:pct(d.carbs||0,t.carbsG)+'%'}}/></div>{d.carbs==null&&<p className="muted" style={{fontSize:13}}>Log food with carbs to track this.</p>}</div>
+  <div className="card"><div className="muted">Water<Why content={whyWater(p)}/></div><div className="big">{(d.waterMl/1000).toFixed(2)}L / {(p.waterMl/1000).toFixed(1)}L</div><div className="bar"><div style={{width:pct(d.waterMl,p.waterMl)+'%'}}/></div>
   <div className="row"><button onClick={()=>addWater(250)}>+250ml</button><button className="ghost" onClick={()=>addWater(500)}>+500ml</button></div></div>
  </div>
+ {warnings.map(w=><Why key={w.kind} label={w.text} content={w.why}/>)}
  <div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>Today's workout</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>
+ <p className="muted" style={{fontSize:13}}>Order: big lifts first while fresh, isolation after.<Why content={{title:'Why this exercise order?',lines:['Compound lifts (squat, press, row) come first while you are fresh — they need the most strength, balance and focus, and they drive most of your progress.','Isolation work (curls, lateral raises, extensions) comes after, when the target muscle is already warm and a lighter, controlled weight is exactly right.','Returning after a break or with joint pain? The Workout page will suggest flipping this — isolation/warm-up first — and starting lighter. Your choice either way.']}}/></p>
  {day.exercises.map(e=><p key={e.name}>{e.name} — {e.sets} × {e.reps} · rest {e.restSec}s{d.recommendations?.[e.name]?` · 🎯 ${d.recommendations[e.name].weightKg} kg`:''}</p>)}
  <a href="/workout"><button className="bigbtn" style={{background:"#fff",color:"#221c35"}}>▶ Start Workout</button></a></div>
  <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback'})</span></h2>

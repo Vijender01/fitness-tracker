@@ -13,6 +13,9 @@ export default function Sources() {
         {PROGRAMS.map(p => <p key={p.id}><b>{p.goal}</b> <span className="muted">{p.badge}</span><br /><span className="muted">{p.why}</span></p>)}
         <a href="/workout"><button className="bigbtn">Choose a program in Workout ▶</button></a>
       </div>
+      <div className="card"><h3>🥩 Protein targets — trainer rule + evidence bounds</h3>
+        <p>FitTrack uses trainer multipliers on muscle mass when you add it in Plan: moderate training x1.0-1.2, 4-5 days/week x1.5, 6 days intense x2.0. Without muscle mass we estimate lean mass from weight/body-fat % and label it an estimate.</p>
+        <p className="muted">Sanity bounds from ACSM/ISSN-style guidance keep the final target within about 1.4-2.4 g/kg bodyweight (1.6 floor when cutting), because scale "muscle mass" usually counts skeletal muscle only and would otherwise set the goal too low. Tap Why? beside any target to see your exact maths. General fitness guidance, not medical advice.</p></div>
       {sources.map(s => (
         <div className="card" key={s.id}>
           <h3>{s.name}</h3>

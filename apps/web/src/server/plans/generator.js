@@ -1,3 +1,4 @@
+import {computeTargets} from '../../lib/nutrition';
 // Rule-based personalised plan generator (works with no AI key).
 const SPLITS={
  3:[['Full Body A','Squat,Bench Press,Bent-over Row,Romanian Deadlift,Plank'],['Full Body B','Deadlift,Overhead Press,Lat Pulldown,Leg Press,Biceps Curl'],['Full Body C','Leg Press,Incline DB Press,Seated Row,Hip Thrust,Calf Raise']],
@@ -24,10 +25,4 @@ export function generatePlan(p){
   ];
   return {workout,meals,notes:'Progressive overload: hit top of rep range on all sets, then add 2.5-5 kg next session. Keep 1-2 reps in reserve.'};
 }
-export function targets(p){
-  const bmr=10*p.weightKg+6.25*p.heightCm-5*p.age+5;
-  const tdee=bmr*(p.gymDays>=5?1.65:p.gymDays>=3?1.55:1.4);
-  const calories=Math.round(p.goal==='muscle-gain'?tdee+300:p.goal==='fat-loss'?tdee-450:tdee);
-  const proteinG=Math.round(p.weightKg*(p.goal==='fat-loss'?2.2:2.0));
-  return {calories,proteinG,waterMl:Math.round(p.weightKg*40/250)*250};
-}
+export function targets(p){return computeTargets(p);}
