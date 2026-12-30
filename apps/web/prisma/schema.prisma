@@ -13,7 +13,11 @@ model User {
   name         String
   email        String            @unique
   passwordHash String
+  googleId     String?           @unique
+  emailVerifiedAt DateTime?
+  lastEmailAt  DateTime?
   createdAt    DateTime          @default(now())
+  aiConnection AiConnection?
   profile      Profile?
   sessions     WorkoutSession[]
   foodLogs     FoodLog[]
@@ -144,4 +148,16 @@ model ReferenceSource {
   evidence    String
   credibility String
   principle   String
+}
+
+// Per-user OpenRouter connection (encrypted key). Table applied via
+// prisma/sql/001_ai_connection.sql; model must stay in schema or
+// db.aiConnection is undefined and onboarding/AI calls crash.
+model AiConnection {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedKey String
+  model        String
+  lastError    String?
+  createdAt    DateTime @default(now())
 }
