@@ -1,7 +1,7 @@
 'use client';import {useEffect,useState} from 'react';
 import Why from '../../components/Why';
-import {displayTargets,whyProtein,whyCalories,whyCarbs,whyWater,foodWarnings} from '../../lib/nutrition';
-export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=useState('');const[review,setReview]=useState(null);const[busy,setBusy]=useState(false);
+import {displayTargets,whyProtein,whyCalories,whyCarbs,whyWater,foodWarnings,waterWarning} from '../../lib/nutrition';
+export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=useState('');const[review,setReview]=useState(null);const[busy,setBusy]=useState(false);const[waterBusy,setWaterBusy]=useState(false);const[waterMsg,setWaterMsg]=useState('');
  useEffect(()=>{fetch('/api/dashboard').then(r=>r.json()).then(j=>{if(j.error)location.href='/';else setD(j);});},[]);
  if(!d)return <p>Loading…</p>;const p=d.profile;
  if(!p)return <div className="card"><h2>Welcome!</h2><p><a href="/onboarding">Set up your personalised plan →</a></p></div>;
@@ -11,7 +11,12 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  const isCustomRest=!!(d.customProgram&&customDay&&customDay.isRest);
  const day=isCustom?{title:customDay.title||d.customProgram.name,exercises:customDay.exercises}:p.plan.workout[new Date().getDay()%p.plan.workout.length];
  const pct=(v,t)=>Math.min(100,Math.round(v/t*100));
- async function addWater(ml){const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml})});const j=await r.json();setD({...d,waterMl:j.waterMl});}
+ async function addWater(ml,confirm=false){if(waterBusy)return;setWaterBusy(true);setWaterMsg('');
+  try{const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml,confirm})});const j=await r.json();
+  if(j.needsConfirm){setWaterBusy(false);if(window.confirm(j.message))return addWater(ml,true);setWaterMsg('Not logged — good call. Sip to thirst.');return;}
+  if(!r.ok){setWaterMsg(j.error||'Could not log water.');if(j.waterMl!=null)setD(x=>({...x,waterMl:j.waterMl}));return;}
+  setD(x=>({...x,waterMl:j.waterMl}));if(j.warning)setWaterMsg(j.warning.text);
+  }catch{setWaterMsg('Could not log water — check connection and try once.');}finally{setWaterBusy(false);}}
  async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setD({...d,ai:j.ai||d.ai});setBusy(false);}
  async function addWeight(){await fetch('/api/weight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weightKg:w})});location.reload();}
  const t=displayTargets(p);const warnings=foodWarnings({protein:d.protein,carbs:d.carbs??null},p);
@@ -24,7 +29,9 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
   <div className="card"><div className="muted">Protein<Why content={whyProtein(p)}/></div><div className="big">{d.protein}g / {p.proteinG}g</div><div className="bar"><div style={{width:pct(d.protein,p.proteinG)+'%'}}/></div></div>
   <div className="card"><div className="muted">Carbs{t.carbsEstimated?' (est.)':''}<Why content={whyCarbs(p)}/></div><div className="big">{d.carbs??'—'}g / {t.carbsG}g</div><div className="bar"><div style={{width:pct(d.carbs||0,t.carbsG)+'%'}}/></div>{d.carbs==null&&<p className="muted" style={{fontSize:13}}>Log food with carbs to track this.</p>}</div>
   <div className="card"><div className="muted">Water<Why content={whyWater(p)}/></div><div className="big">{(d.waterMl/1000).toFixed(2)}L / {(p.waterMl/1000).toFixed(1)}L</div><div className="bar"><div style={{width:pct(d.waterMl,p.waterMl)+'%'}}/></div>
-  <div className="row"><button onClick={()=>addWater(250)}>+250ml</button><button className="ghost" onClick={()=>addWater(500)}>+500ml</button></div></div>
+  <div className="row"><button disabled={waterBusy} onClick={()=>addWater(250)}>+250ml</button><button className="ghost" disabled={waterBusy} onClick={()=>addWater(500)}>+500ml</button></div>
+  {waterWarning(d.waterMl,p.waterMl)&&<Why label={waterWarning(d.waterMl,p.waterMl).text} content={whyWater(p)}/>}
+  {waterMsg&&<p className="muted" role="alert" style={{fontSize:13}}>{waterMsg}</p>}</div>
  </div>
  {warnings.map(w=><Why key={w.kind} label={w.text} content={w.why}/>)}
  <div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>{isCustom?`My Program · ${d.customProgram.name}`:isCustomRest?'My Program · Rest day':"Today's workout"}</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>

@@ -114,12 +114,34 @@ export function whyCarbs(profile) {
     'Trainer view: carbs are gym fuel. Put more of them around your workout (pre/post) and you will feel the difference in strength and pumps.',
   ] };
 }
+export const WATER_LIMITS = { singleMaxMl: 1000, dailyHardMaxMl: 6000 };
+export function waterThresholds(targetMl) {
+  const target = Math.max(1000, +targetMl || 3000);
+  return {
+    targetMl: target,
+    // Soft alert: meaningfully above target. Strong: far above target.
+    softMl: Math.min(5000, Math.max(target + 500, Math.round(target * 1.25))),
+    strongMl: Math.min(5500, Math.max(4500, Math.round(target * 1.5))),
+    hardMl: WATER_LIMITS.dailyHardMaxMl,
+    singleMaxMl: WATER_LIMITS.singleMaxMl,
+  };
+}
+export function waterWarning(totalMl, targetMl) {
+  const t = waterThresholds(targetMl);
+  if (totalMl >= t.hardMl) return { level: 'hard', ...t, text: `⛔ ${(totalMl/1000).toFixed(2)}L today — daily safety cap reached. Do not force more water.` };
+  if (totalMl >= t.strongMl) return { level: 'strong', ...t, text: `⚠️ ${(totalMl/1000).toFixed(2)}L is well above your ${(t.targetMl/1000).toFixed(1)}L target — more is not better. Tap why` };
+  if (totalMl >= t.softMl) return { level: 'soft', ...t, text: `💧 Above your water target (${(totalMl/1000).toFixed(2)}L vs ${(t.targetMl/1000).toFixed(1)}L) — sip to thirst, don't force it. Tap why` };
+  return null;
+}
 export function whyWater(profile) {
   const d = displayTargets(profile); const f = d.formula?.water || d.estimate.formula.water;
+  const t = waterThresholds(d.waterMl);
   return { title: 'Why this much water?', lines: [
     `Your target: ${(d.waterMl / 1000).toFixed(1)}L/day.`,
     `Maths: ${f.formula} (about 40 ml per kg bodyweight for someone training hard, more on hot days).`,
     'Trainer view: even mild dehydration drops strength and makes joints feel worse. Sip through the day; pale-yellow urine is the simple check.',
+    `Upper side matters too: we alert above ${(t.softMl/1000).toFixed(1)}L, warn strongly above ${(t.strongMl/1000).toFixed(1)}L, and cap logging at ${(t.hardMl/1000).toFixed(0)}L/day. Drinking far beyond need — especially fast, roughly over 1L/hour — can dilute blood sodium (hyponatremia), causing headache, nausea or confusion in severe cases.`,
+    'Heat, long training and heavy sweating can justify more, spread out with food/electrolytes. Drink to thirst rather than forcing a number. If you feel unwell, confused, vomit, or have a severe headache after drinking a lot, seek medical advice promptly.',
   ] };
 }
 // One-line warnings only when far above target.
