@@ -1,0 +1,1 @@
+export default function Skeleton({title='Loading',cards=3}){return(<div aria-busy="true" aria-label={title+' loading'}><div className="sk sk-title"/><div className="sk sk-sub"/>{Array.from({length:cards}).map((_,i)=><div key={i} className="card skcard"><div className="sk sk-line w60"/><div className="sk sk-line"/><div className="sk sk-line w80"/></div>)}</div>);}

@@ -1,9 +1,11 @@
 'use client';import {useEffect,useState} from 'react';
 import Why from '../../components/Why';
+import Skeleton from '../../components/Skeleton';
+import {cachedJson,invalidate} from '../../lib/clientCache';
 import {displayTargets,whyProtein,whyCalories,whyCarbs,whyWater,foodWarnings,waterWarning} from '../../lib/nutrition';
 export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=useState('');const[review,setReview]=useState(null);const[busy,setBusy]=useState(false);const[waterBusy,setWaterBusy]=useState(false);const[waterMsg,setWaterMsg]=useState('');
- useEffect(()=>{fetch('/api/dashboard').then(r=>r.json()).then(j=>{if(j.error)location.href='/';else setD(j);});},[]);
- if(!d)return <p>Loading…</p>;const p=d.profile;
+ useEffect(()=>{cachedJson('/api/dashboard',{onData:j=>{if(j.error)location.href='/';else setD(j);}}).catch(()=>{});},[]);
+ if(!d)return <Skeleton title="Today's progress"/>;const p=d.profile;
  if(!p)return <div className="card"><h2>Welcome!</h2><p><a href="/onboarding">Set up your personalised plan →</a></p></div>;
  const weekday=((new Date().getDay()+6)%7)+1;
  const customDay=(d.customProgram?.days||[]).find(x=>x.weekday===weekday);
@@ -15,7 +17,7 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
   try{const r=await fetch('/api/water',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ml,confirm})});const j=await r.json();
   if(j.needsConfirm){setWaterBusy(false);if(window.confirm(j.message))return addWater(ml,true);setWaterMsg('Not logged — good call. Sip to thirst.');return;}
   if(!r.ok){setWaterMsg(j.error||'Could not log water.');if(j.waterMl!=null)setD(x=>({...x,waterMl:j.waterMl}));return;}
-  setD(x=>({...x,waterMl:j.waterMl}));if(j.warning)setWaterMsg(j.warning.text);
+  invalidate('/api/dashboard');setD(x=>({...x,waterMl:j.waterMl}));if(j.warning)setWaterMsg(j.warning.text);
   }catch{setWaterMsg('Could not log water — check connection and try once.');}finally{setWaterBusy(false);}}
  async function weekly(){setBusy(true);const r=await fetch('/api/ai/weekly-review',{method:'POST'});const j=await r.json();setReview(j);setD({...d,ai:j.ai||d.ai});setBusy(false);}
  async function addWeight(){await fetch('/api/weight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weightKg:w})});location.reload();}

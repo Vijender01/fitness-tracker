@@ -52,3 +52,8 @@ details.trainer summary{font-weight:800;cursor:pointer;color:var(--accent);min-h
 details.trainer .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .checkrow{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--text);margin:10px 0}
 .checkrow input{width:22px;height:22px;margin:0;flex:none}
+
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:200% 100%;animation:skshimmer 1.2s infinite}
+.sk-title{height:34px;width:55%;margin:8px 0}.sk-sub{height:16px;width:35%;margin:0 0 16px}.sk-line{height:16px;margin:10px 0}.sk-line.w60{width:60%}.sk-line.w80{width:80%}.skcard{min-height:96px}.sk-demo{height:240px;width:100%;max-width:320px;margin:auto}
+@keyframes skshimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
