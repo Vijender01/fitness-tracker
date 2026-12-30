@@ -41,3 +41,14 @@ label{font-size:14px;color:var(--muted);font-weight:600}
  .bottomnav a b{display:block;font-size:20px}
  .timer.huge{font-size:84px}.big{font-size:26px}
 }
+.whybtn{width:auto;padding:3px 10px;margin:0 0 0 8px;font-size:12px;font-weight:800;border-radius:999px;background:var(--surface2);color:var(--accent);box-shadow:none;vertical-align:middle;min-height:28px}
+.sheetwrap{position:fixed;inset:0;background:rgba(10,8,25,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);color:var(--text);width:100%;max-width:560px;max-height:82vh;overflow:auto;border-radius:24px 24px 0 0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--shadow);animation:sheetup .22s ease}
+@keyframes sheetup{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+.sheetgrab{width:44px;height:5px;border-radius:99px;background:var(--border);margin:2px auto 8px}
+.warnline{display:block;width:100%;text-align:left;background:var(--surface2);color:var(--text);box-shadow:none;border:1.5px solid var(--border);border-radius:14px;padding:10px 14px;margin:8px 0;font-weight:700;font-size:14px}
+details.trainer{border:1.5px solid var(--border);border-radius:16px;padding:12px 14px;margin:14px 0;background:var(--surface2)}
+details.trainer summary{font-weight:800;cursor:pointer;color:var(--accent);min-height:32px}
+details.trainer .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.checkrow{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--text);margin:10px 0}
+.checkrow input{width:22px;height:22px;margin:0;flex:none}

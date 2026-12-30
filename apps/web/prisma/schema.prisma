@@ -43,7 +43,16 @@ model Profile {
   mealTimes   String
   calories    Int
   proteinG    Int
+  carbsG      Int?
   waterMl     Int
+  // Trainer-feedback fields (all optional; existing profiles keep working)
+  muscleMassKg        Float?
+  bodyFatPct          Float?
+  trainingIntensity   String?
+  returningAfterBreak Boolean?
+  daysSinceLastWorkout Int?
+  jointPainToday      String?
+  proteinFormula      Json?
   plan        Json
   updatedAt   DateTime @updatedAt
 }
@@ -78,6 +87,7 @@ model FoodLog {
   name      String
   calories  Int
   proteinG  Int
+  carbsG    Int?
   createdAt DateTime @default(now())
 }
 

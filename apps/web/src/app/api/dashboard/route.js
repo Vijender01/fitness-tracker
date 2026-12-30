@@ -14,6 +14,7 @@ export async function GET(){const u=await currentUser();if(!u)return NextRespons
  const prs={};sessions.forEach(s=>s.sets.forEach(x=>{if(!prs[x.exercise]||x.weightKg>prs[x.exercise])prs[x.exercise]=x.weightKg;}));
  return NextResponse.json({profile:u.profile,today,
   calories:food.reduce((a,f)=>a+f.calories,0),protein:food.reduce((a,f)=>a+f.proteinG,0),
+  carbs:food.some(f=>f.carbsG!=null)?food.reduce((a,f)=>a+(f.carbsG||0),0):null,
   waterMl:water.reduce((a,w)=>a+w.ml,0),weights,sessions,prs,
   recommendations:recommendationsFor(u.profile?.plan,sessions,await adjustmentsFor(u.id)),
   ai:aiStatus(),latestInsight:latestInsight?.text||null,memoryCount});}

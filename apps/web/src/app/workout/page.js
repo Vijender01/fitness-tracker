@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ExerciseDemo from '../../components/ExerciseDemo';
+import Why from '../../components/Why';
+import { gentlerPlan, gentlerOrder } from '../../lib/nutrition';
 import { PROGRAMS, SOURCES, exerciseRef } from '../../lib/references';
 import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking, listVoices, startLine, restLine, restOverLine, finishLine, loggedLine } from '../../lib/coach';
 
@@ -67,6 +69,10 @@ export default function Workout() {
   const [voices, setVoices] = useState([]);
   const [feedback, setFeedback] = useState(null); // 'dropped' | 'easy'
   const [coach, setCoach] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [gentlerApplied, setGentlerApplied] = useState(false);
+  const origExercises = useRef(null);
+  const gentle = gentlerPlan(profile);
   const iv = useRef(null);
   const voiceRef = useRef(true);
   const voiceNameRef = useRef('');
@@ -98,7 +104,7 @@ export default function Workout() {
       if (j.error) return location.href = '/';
       if (!j.profile) return location.href = '/onboarding';
       const d = j.profile.plan.workout[new Date().getDay() % j.profile.plan.workout.length];
-      setPlanDay(d); setDay(d); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
+      setPlanDay(d); setDay(d); setProfile(j.profile); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
       const h = {};
       (j.sessions || []).forEach(s => s.sets.forEach(x => {
         const k = `${x.exercise}#${x.setNo}`;
@@ -163,6 +169,10 @@ export default function Workout() {
     if (!rec && w && adj && Math.abs(adj.factor - 1) > 0.001) {
       w = Math.max(2.5, Math.round(w * adj.factor / 2.5) * 2.5);
       why = (adj.factor < 1 ? 'dropped last time — starting lighter. ' : 'strong last time — starting heavier. ') + (adj.reason || why);
+    }
+    if (gentle && w && st.setNo === 1) {
+      const lighter = Math.max(2.5, Math.round(w * gentle.factor / 2.5) * 2.5);
+      if (lighter < w) { why = `gentler start (${gentle.pain ? gentle.pain + ' pain today' : 'returning after a break'}): ${lighter} kg instead of ${w} kg — add weight if it feels easy. ` + why; w = lighter; }
     }
     return { weightKg: w, targetReps: targetReps(st.target), why, cue: cueFor(st.exercise, st.setNo) };
   }
@@ -284,10 +294,21 @@ export default function Workout() {
     <div>
       <h1>{day.title}</h1>
       <p className="muted">Your coach will talk you through it set by set — what to do, what weight, how many reps, form cues, and rest. If reps drop or a set feels too heavy, the next set and your future starting weight adjust automatically.</p>
+      {gentle && <div className="card" style={{ padding: '14px 18px' }}>
+        <p style={{ margin: '4px 0' }}><b>{gentle.headline}</b><Why content={gentle.why} /></p>
+        <div className="row">
+          {!gentlerApplied
+            ? <button className="ghost" style={{ minHeight: 48 }} onClick={() => { origExercises.current = day.exercises; setDay({ ...day, exercises: gentlerOrder(day.exercises) }); setGentlerApplied(true); setMsg('Gentler order on — isolation/warm-up first. Starting weights are suggested lighter; adjust freely.'); }}>Use gentler order</button>
+            : <button className="ghost" style={{ minHeight: 48 }} onClick={() => { if (origExercises.current) setDay({ ...day, exercises: origExercises.current }); setGentlerApplied(false); setMsg('Back to the original order.'); }}>Keep original order</button>}
+        </div>
+      </div>}
       <div className="card">{day.exercises.map((e, i) => (
         <p key={e.name + i}><b>{i + 1}. {e.name}</b> <span className="muted">{e.sets} sets × {e.reps} reps · rest {e.restSec}s{prs[e.name] ? ` · PR ${prs[e.name]} kg` : ''}{recs[e.name] ? ` · Start ${recs[e.name].weightKg} kg` : ''}{adjustments[e.name] && Math.abs(adjustments[e.name].factor - 1) > 0.001 ? ` · ${adjustments[e.name].factor < 1 ? 'starting lighter (dropped last time)' : 'starting heavier (strong last time)'}` : ''}</span><br /><span className="muted">🎯 {cueFor(e.name, 1)} · Muscles: {exerciseRef(e.name).muscles}</span><br /><a href={exerciseRef(e.name).youtube} target="_blank" rel="noreferrer">▶ Form video search</a> <span className="muted">({exerciseRef(e.name).youtubeLabel})</span> · <a href="/sources">Trusted sources</a></p>
       ))}
-        <p className="muted">{steps.length} sets total</p></div>
+        <p className="muted">{steps.length} sets total
+          <Why label="Why this order?" content={{ title: 'Why this exercise order?', lines: [gentlerApplied ? 'Gentler order is on: isolation/warm-up movements first to pump blood into the joints and rehearse the pattern before heavy compounds — ideal when returning after a break or training around pain.' : 'Big compound lifts first while you are fresh — they need the most strength and focus and drive most progress. Isolation work follows, when the muscle is warm and controlled lighter weights are exactly right.', 'You can reorder anytime by choosing a different program/template — order is a suggestion, not a rule.'] }} />
+          <Why label="Why these weights?" content={{ title: 'Why these starting weights?', lines: ['Starting weights come from the average of your last 3 working sets for each exercise, adjusted for reps: hit the top of the rep range and you earn +2.5 kg (lower body +5 kg); fall short or drop a set and the next start goes lighter automatically.', ...(gentle ? [`Today a gentler start is also suggested (about ${Math.round((1 - gentle.factor) * 100)}% lighter on first sets) because ${gentle.pain ? 'you reported ' + gentle.pain + ' pain' : 'you are returning after a break'}. Tap the Why? on the banner above for the full reasoning.`] : []), 'First time on an exercise? Pick a weight you can control with 1-2 reps in reserve — the app learns from there.'] }} />
+        </p></div>
       {msg && <p>{msg}</p>}
       <div className="row" style={{ justifyContent: 'center', margin: '8px 0' }}>{voiceBtn}</div>
       {voicePicker}
@@ -388,7 +409,8 @@ export default function Workout() {
         <p><a href={exerciseRef(cur.exercise).youtube} target="_blank" rel="noreferrer">▶ Watch form reference</a> <span className="muted">({exerciseRef(cur.exercise).youtubeLabel})</span> · <a href={exerciseRef(cur.exercise).sourceUrl} target="_blank" rel="noreferrer">{exerciseRef(cur.exercise).sourceName} ↗</a></p>
         <div className="big">Set {cur.setNo} · {coach ? `${coach.weightKg ? coach.weightKg + ' kg × ' : ''}${coach.targetReps} reps` : `${cur.target} reps`}</div>
         {coach && <p>🎯 <b>{coach.cue}</b></p>}
-        {coach && <p className="muted">{coach.why}{last ? ` · last time ${last.weightKg} kg × ${last.reps}` : ''}</p>}
+        {coach && <p className="muted">{coach.why}{last ? ` · last time ${last.weightKg} kg × ${last.reps}` : ''}
+          <Why content={{ title: `Why ${coach.weightKg ? coach.weightKg + ' kg' : 'this weight'} for ${cur.exercise}?`, lines: [recs[cur.exercise] ? `Based on ${recs[cur.exercise].basis} (avg ${recs[cur.exercise].avgWeight} kg × ${recs[cur.exercise].avgReps} reps vs target ${cur.target}).` : last ? `Based on your last recorded set: ${last.weightKg} kg × ${last.reps}.` : 'No history yet for this exercise — start with a weight you can control with 1-2 reps in reserve.', coach.why, 'Trainer view: small jumps you can own beat big jumps with sloppy form. Hit the top of the rep range on all sets and the app adds weight next time; drop reps and it backs off for you.'] }} /></p>}
         <div className="stepper"><span>Weight (kg)</span>
           <button className="ghost step" onClick={() => setWeight(String(Math.max(0, (+weight || 0) - 2.5)))}>−</button>
           <input type="number" inputMode="decimal" value={weight} onChange={e => setWeight(e.target.value)} placeholder="kg" />

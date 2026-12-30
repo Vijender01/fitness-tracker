@@ -5,7 +5,7 @@ export async function GET(){const u=await currentUser();if(!u)return NextRespons
  return NextResponse.json({items:await db.foodLog.findMany({where:{userId:u.id,date:today()},orderBy:{createdAt:'asc'}}),profile:u.profile});}
 export async function POST(req){const u=await currentUser();if(!u)return NextResponse.json({error:'Login required'},{status:401});
  const b=await req.json();const date=b.date||today();
- const item=await db.foodLog.create({data:{userId:u.id,date,meal:b.meal||'Meal',name:b.name||'Food',calories:+b.calories||0,proteinG:+b.proteinG||0}});
+ const item=await db.foodLog.create({data:{userId:u.id,date,meal:b.meal||'Meal',name:b.name||'Food',calories:+b.calories||0,proteinG:+b.proteinG||0,carbsG:b.carbsG===''||b.carbsG==null?null:Math.max(0,Math.round(+b.carbsG)||0)}});
  // Refresh the food-day summary in vector memory.
  try{const day=await db.foodLog.findMany({where:{userId:u.id,date}});
   const cal=day.reduce((a,f)=>a+f.calories,0),pro=day.reduce((a,f)=>a+f.proteinG,0);
