@@ -12,7 +12,7 @@ const BASE=()=>process.env.AI_BASE_URL||'https://generativelanguage.googleapis.c
 const MODEL=()=>process.env.AI_MODEL||'gemini-3.5-flash-lite';
 export async function aiStatus(userId){
   const embeddings=process.env.HF_API_KEY?'Hugging Face':'local-hash-fallback';
-  const own=await getConnection(userId);
+  let own=null;try{own=userId?await getConnection(userId):null;}catch(e){console.error('AI status connection check failed:',e.message);}
   if(own)return{connected:true,own:true,provider:'Your OpenRouter',model:own.model,lastError:own.lastError,embeddings};
   const key=process.env.AI_API_KEY;
   return{connected:!!key,own:false,provider:key?(BASE().includes('googleapis')?'Gemini (free tier)':BASE().includes('groq')?'Groq (free tier)':'Custom OpenAI-compatible'):'rule-based fallback',
@@ -30,7 +30,7 @@ async function chat({base,key,model,messages,...extra}){
 // A connected user always uses their own account. If it fails we do not switch to
 // the app's key: callers use rule-based output and the user sees lastError.
 async function llm(messages,userId){
-  const own=await getConnection(userId);
+  let own=null;try{own=userId?await getConnection(userId):null;}catch(e){console.error('AI connection lookup failed:',e.message);}
   if(!own){
     const key=process.env.AI_API_KEY;
     return key?chat({base:BASE(),key,model:MODEL(),messages}):null;
