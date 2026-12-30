@@ -15,5 +15,7 @@ export async function GET(){const u=await currentUser();if(!u)return NextRespons
  return NextResponse.json({profile:u.profile,today,
   calories:food.reduce((a,f)=>a+f.calories,0),protein:food.reduce((a,f)=>a+f.proteinG,0),
   waterMl:water.reduce((a,w)=>a+w.ml,0),weights,sessions,prs,
-  recommendations:recommendationsFor(u.profile?.plan,sessions),
-  ai:await aiStatus(u.id),latestInsight:latestInsight?.text||null,memoryCount});}
+  recommendations:recommendationsFor(u.profile?.plan,sessions,await adjustmentsFor(u.id)),
+  ai:aiStatus(),latestInsight:latestInsight?.text||null,memoryCount});}
+
+async function adjustmentsFor(userId){try{const rows=await db.exerciseAdjustment.findMany({where:{userId}});const o={};rows.forEach(r=>o[r.exercise]={factor:r.factor,reason:r.reason});return o;}catch{return{};}}
