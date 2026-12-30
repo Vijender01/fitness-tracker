@@ -1,9 +1,35 @@
 // Evidence-based references, proven goal programs and per-exercise guides.
 // Principles are summarised in our own words with attribution and links out.
+// Exercise demo images: RepDB free tier (repdb.co), licensed for in-app use
+// with attribution; start/peak poses cross-faded as an animated demo.
 // No copyrighted program text, videos or GIFs are copied.
+export const REPDB_CREDIT = 'Exercise data by RepDB (repdb.co)';
+const REPDB_CDN = 'https://cdn.jsdelivr.net/gh/RepDB/exercise-dataset@main/images/flat';
+// pattern -> RepDB slug; images are <slug>-start.webp and <slug>-peak.webp
+// (plank is a hold: <slug>-main.webp only).
+export const DEMO_SLUGS = {
+  bench: 'bench-press', inclinePress: 'incline-db-press', shoulderPress: 'dumbbell-shoulder-press',
+  lateral: 'lateral-raise', rearFly: 'dumbbell-reverse-fly', facePull: 'face-pull',
+  pulldown: 'lat-pulldown', bentRow: 'barbell-row', cableRow: 'seated-cable-row',
+  barbellCurl: 'barbell-curl', inclineCurl: 'incline-db-curl', hammerCurl: 'hammer-curl',
+  pushdown: 'tricep-pushdown', overheadExt: 'cable-overhead-tricep-extension',
+  squat: 'squat', rdl: 'romanian-deadlift', legPress: 'leg-press',
+  legExtension: 'leg-extension', legCurl: 'leg-curl', calf: 'standing-calf-raise',
+  cableCrunch: 'cable-crunch', legRaise: 'hanging-leg-raise', plank: 'plank',
+};
+export function demoImages(pattern, name = '') {
+  const n = (name || '').toLowerCase();
+  let slug = DEMO_SLUGS[pattern];
+  if (/dumbbell bench|db bench/.test(n)) slug = 'db-bench-press';
+  if (/bulgarian|split squat/.test(n)) slug = 'bulgarian-split-squat';
+  if (!slug) return null;
+  if (slug === 'plank') return { slug, frames: [`${REPDB_CDN}/plank-main.webp`] };
+  return { slug, frames: [`${REPDB_CDN}/${slug}-start.webp`, `${REPDB_CDN}/${slug}-peak.webp`] };
+}
 export const LAST_REVIEWED = '30 December 2026';
 
 export const SOURCES = [
+  { id: 'repdb', name: 'RepDB — Exercise data & demo images', url: 'https://repdb.co', supports: 'Exercise demo images for every exercise', evidence: 'Licensed dataset (free tier)', credibility: 'Original illustrations made for RepDB; free tier licensed for personal/commercial in-app use with a visible credit link. Exercise data by RepDB (repdb.co).', principle: 'Start and peak poses cross-fade as the animated demo; follow the pose, tempo cues and muscle notes together.' },
   { id: 'sbs-volume', name: 'Stronger By Science — Training Volume', url: 'https://www.strongerbyscience.com/volume/', supports: 'Muscle building', evidence: 'Research review', credibility: 'Long-form review of peer-reviewed volume/hypertrophy research by Greg Nuckols and team.', principle: 'More hard weekly sets per muscle generally grow more muscle, with diminishing returns; effort close to failure matters.' },
   { id: 'rp-youtube', name: 'Renaissance Periodization (YouTube)', url: 'https://www.youtube.com/@RenaissancePeriodization', supports: 'Muscle building, leaning/cutting, exercise form', evidence: 'Expert coaching', credibility: 'Dr Mike Israetel, sports physiology PhD; volume-landmark (MEV/MAV/MRV) framework used by many coaches.', principle: 'Start near minimum effective volume, add sets/reps/load over weeks, deload when recovery/performance drops; full range of motion, controlled negatives.' },
   { id: 'nippard-fundamentals', name: 'Jeff Nippard — Rep Ranges & Training Intensity (YouTube)', url: 'https://www.youtube.com/watch?v=3JOEZb46-dM', supports: 'Muscle building, exercise form', evidence: 'Expert coaching + cited studies', credibility: 'Natural pro bodybuilder/powerlifter, BSc biochemistry; science-explained videos cite studies.', principle: 'Most sets 1–3 reps from failure, progressive overload, roughly 10–20 hard sets per muscle per week for most lifters.' },
