@@ -1,7 +1,10 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import ExerciseDemo from '../../components/ExerciseDemo';
+import dynamic from 'next/dynamic';
+const ExerciseDemo=dynamic(()=>import('../../components/ExerciseDemo'),{loading:()=><div className="sk sk-demo" aria-label="Loading exercise demo"/>});
 import Why from '../../components/Why';
+import Skeleton from '../../components/Skeleton';
+import {cachedJson} from '../../lib/clientCache';
 import { gentlerPlan, gentlerOrder } from '../../lib/nutrition';
 import { PROGRAMS, SOURCES, exerciseRef } from '../../lib/references';
 import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking, listVoices, startLine, restLine, restOverLine, finishLine, loggedLine } from '../../lib/coach';
@@ -101,7 +104,7 @@ export default function Workout() {
     const loadVoices = () => setVoices(listVoices().filter(v => /^en/i.test(v.lang)));
     loadVoices();
     try { window.speechSynthesis && (window.speechSynthesis.onvoiceschanged = loadVoices); } catch {}
-    fetch('/api/dashboard').then(r => r.json()).then(j => {
+    cachedJson('/api/dashboard').then(j => {
       if (j.error) return location.href = '/';
       if (!j.profile) return location.href = '/onboarding';
       const d = j.profile.plan.workout[new Date().getDay() % j.profile.plan.workout.length];
@@ -121,8 +124,8 @@ export default function Workout() {
       }));
       setHistory(h);
     });
-    fetch('/api/templates').then(r => r.json()).then(j => setTemplates(j.templates || [])).catch(() => {});
-    fetch('/api/adjustments').then(r => r.json()).then(j => setAdjustments(j.adjustments || {})).catch(() => {});
+    cachedJson('/api/templates').then(j => setTemplates(j.templates || [])).catch(() => {});
+    cachedJson('/api/adjustments').then(j => setAdjustments(j.adjustments || {})).catch(() => {});
   }, []);
   useEffect(() => () => { clearInterval(iv.current); stopSpeaking(); }, []);
 
@@ -297,7 +300,7 @@ export default function Workout() {
     </label>
   );
 
-  if (!day) return <p>Loading…</p>;
+  if (!day) return <Skeleton title="Workout"/>;
 
   if (phase === 'ready') return (
     <div>

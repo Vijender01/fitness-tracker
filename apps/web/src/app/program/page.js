@@ -1,7 +1,10 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import ExerciseDemo from '../../components/ExerciseDemo';
+import dynamic from 'next/dynamic';
+const ExerciseDemo=dynamic(()=>import('../../components/ExerciseDemo'),{loading:()=><div className="sk sk-demo" aria-label="Loading exercise demo"/>});
 import { EXERCISE_LIBRARY, exerciseRef } from '../../lib/references';
+import Skeleton from '../../components/Skeleton';
+import {cachedJson} from '../../lib/clientCache';
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const blankDays = () => DAYS.map((_, i) => ({ weekday: i + 1, title: '', isRest: i >= 5, exercises: [] }));
@@ -29,7 +32,7 @@ export default function Program() {
     setDays(DAYS.map((_, i) => byW[i + 1] || { weekday: i + 1, title: '', isRest: true, exercises: [] }));
   }
   useEffect(() => {
-    fetch('/api/programs').then(r => r.json()).then(j => {
+    cachedJson('/api/programs').then(j => {
       if (j.error) return location.href = '/';
       setPrograms(j.programs || []);
       loadProgram((j.programs || []).find(p => p.isActive) || (j.programs || [])[0] || null);
@@ -89,7 +92,7 @@ export default function Program() {
     setMsg(`${DAYS[activeDay - 1]} copied to ${DAYS[copyTo - 1]} — tap Save to keep it.`);
   }
 
-  if (!loaded) return <p>Loading…</p>;
+  if (!loaded) return <Skeleton title="My Program"/>;
   const input = { minHeight: 48, width: '100%' };
   return (
     <div>

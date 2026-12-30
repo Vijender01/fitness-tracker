@@ -1,10 +1,11 @@
 'use client';import {useEffect,useState} from 'react';
 import Why from '../../components/Why';
+import {cachedJson} from '../../lib/clientCache';
 import {displayTargets,whyProtein,whyCalories,whyCarbs,foodWarnings} from '../../lib/nutrition';
 const QUICK=[['Paneer parantha + curd',520,24,55],['Mooli parantha + curd',420,12,62],['Dal + rice + sabzi',650,22,95],['Soya chunk sabzi + roti',580,38,55],['Matar paneer + rice',700,28,80],['5 egg omelette',390,30,3],['Milk + banana',320,12,45],['Curd + roasted chana',300,16,35]];
 export default function Food(){const[items,setItems]=useState([]);const[recent,setRecent]=useState([]);const[showAllRecent,setShowAllRecent]=useState(false);const[q,setQ]=useState('');const[p,setP]=useState(null);
  const[f,setF]=useState({meal:'Lunch',name:'',calories:'',proteinG:'',carbsG:''});
- const load=()=>fetch('/api/food').then(r=>r.json()).then(j=>{if(j.error)location.href='/';else{setItems(j.items);setRecent(j.recent||[]);setP(j.profile);}});
+ const load=()=>cachedJson('/api/food',{ttl:0,onData:j=>{if(j.error)location.href='/';else{setItems(j.items);setRecent(j.recent||[]);setP(j.profile);}}}).catch(()=>{});
  useEffect(load,[]);
  async function add(data){await fetch('/api/food',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});setF(x=>({meal:x.meal,name:'',calories:'',proteinG:'',carbsG:''}));load();}
  const cal=items.reduce((a,i)=>a+i.calories,0),pro=items.reduce((a,i)=>a+i.proteinG,0);
