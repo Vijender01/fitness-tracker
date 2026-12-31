@@ -16,6 +16,8 @@ model User {
   googleId     String?           @unique
   emailVerifiedAt DateTime?
   lastEmailAt  DateTime?
+  isActive     Boolean           @default(true)
+  lastActiveAt DateTime?
   createdAt    DateTime          @default(now())
   aiConnection AiConnection?
   profile      Profile?
