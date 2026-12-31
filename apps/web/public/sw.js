@@ -1,7 +1,6 @@
-// FitTrack service worker KILL SWITCH.
-// Repeated stale-chunk crashes on iPhone PWA after deploys: caching is
-// removed entirely. On activate: clear ALL caches, unregister, reload
-// clients once so they run with no service worker at all.
+// FitTrack service worker KILL SWITCH v5.
+// Caching is removed entirely. On activate: clear ALL caches, unregister,
+// reload clients once so they run with no service worker at all.
 self.addEventListener('install', e => { e.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
