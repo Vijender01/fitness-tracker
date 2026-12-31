@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
-const ExerciseDemo=dynamic(()=>import('../../components/ExerciseDemo'),{loading:()=><div className="sk sk-demo" aria-label="Loading exercise demo"/>});
+import ExerciseDemo from '../../components/ExerciseDemo';
 import { EXERCISE_LIBRARY, exerciseRef } from '../../lib/references';
 import Skeleton from '../../components/Skeleton';
 import {cachedJson} from '../../lib/clientCache';
