@@ -1,9 +1,9 @@
-// FitTrack service worker v3.
+// FitTrack service worker v4.
 // IMPORTANT: never cache HTML pages or Next.js RSC payloads. Serving a stale
 // page shell after a deploy makes it reference JS chunks that no longer exist,
 // which crashes React with "a client-side exception has occurred".
 // Only immutable static assets are cached; everything else is network-first.
-const CACHE = 'fittrack-v3';
+const CACHE = 'fittrack-v4';
 self.addEventListener('install', e => { e.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -17,8 +17,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.startsWith('/_next/static/')) {
-    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).catch(() => fetch(e.request)).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
       return res;
     })));
     return;
