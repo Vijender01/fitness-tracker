@@ -1,7 +1,10 @@
 import './globals.css';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
-const InstallPrompt=dynamic(()=>import('../components/InstallPrompt'));
+// InstallPrompt is imported statically on purpose: a next/dynamic chunk in
+// the ROOT layout means a stale-cache chunk failure crashes the whole shell
+// into global-error. It is a small component; lazy-loading it caused more
+// harm than the few KB it saved.
+import InstallPrompt from '../components/InstallPrompt';
 import ThemeToggle from '../components/ThemeToggle';
 import AuthButton from '../components/AuthButton';
 import {TopNav,BottomNav} from '../components/Nav';

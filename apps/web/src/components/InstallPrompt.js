@@ -10,13 +10,24 @@ export default function InstallPrompt() {
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       const hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('/sw.js').then(reg => { try { reg.update(); } catch {} }).catch(() => {});
-      // New service worker took over (app updated): reload once so page and
-      // JS chunks always come from the same version. Guard prevents loops.
+      navigator.serviceWorker.register('/sw.js').then(reg => {
+        try { reg.update(); } catch {}
+        // Re-check for updates when the app comes back to the foreground,
+        // so a deploy is picked up cleanly instead of mid-navigation.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') { try { reg.update(); } catch {} }
+        });
+      }).catch(() => {});
+      // New service worker took over (app updated): reload so page and JS
+      // chunks always come from the same version. Time-based guard (not
+      // once-per-session): after many deploys in one session the old guard
+      // was already consumed and later updates never reloaded, leaving a
+      // stale shell that crashed on navigation.
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         try {
-          if (hadController && !sessionStorage.getItem('ft-sw-reloaded')) {
-            sessionStorage.setItem('ft-sw-reloaded', '1');
+          const last = +sessionStorage.getItem('ft-sw-reloaded-at') || 0;
+          if (hadController && Date.now() - last > 120000) {
+            sessionStorage.setItem('ft-sw-reloaded-at', String(Date.now()));
             location.reload();
           }
         } catch {}
