@@ -10,6 +10,6 @@ export const metadata={title:'FitTrack',description:'Personalised workout, food 
 // stale shell kept crashing on every navigation.
 const BOOT=`(function(){try{var t=localStorage.getItem('fittrack-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});}).catch(function(){});}}catch(e){}})();`;
 export default function Layout({children}){return(<html lang="en"><head><script dangerouslySetInnerHTML={{__html:BOOT}}/></head><body>
-<header className="top"><a href="/dashboard" className="logo">\U0001f4aa FitTrack</a>
+<header className="top"><a href="/dashboard" className="logo">💪 FitTrack</a>
 <div className="topright"><TopNav /><ThemeToggle /><AuthButton /></div></header>
 <main>{children}<InstallPrompt /></main><BottomNav /></body></html>);}
