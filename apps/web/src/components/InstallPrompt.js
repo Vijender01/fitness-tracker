@@ -8,30 +8,11 @@ export default function InstallPrompt() {
   const [ios, setIos] = useState(false);
 
   useEffect(() => {
+    // Service worker removed (kill switch in /sw.js): unregister any
+    // existing worker and clear caches so no stale shell/chunks remain.
     if ('serviceWorker' in navigator) {
-      const hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('/sw.js').then(reg => {
-        try { reg.update(); } catch {}
-        // Re-check for updates when the app comes back to the foreground,
-        // so a deploy is picked up cleanly instead of mid-navigation.
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') { try { reg.update(); } catch {} }
-        });
-      }).catch(() => {});
-      // New service worker took over (app updated): reload so page and JS
-      // chunks always come from the same version. Time-based guard (not
-      // once-per-session): after many deploys in one session the old guard
-      // was already consumed and later updates never reloaded, leaving a
-      // stale shell that crashed on navigation.
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        try {
-          const last = +sessionStorage.getItem('ft-sw-reloaded-at') || 0;
-          if (hadController && Date.now() - last > 120000) {
-            sessionStorage.setItem('ft-sw-reloaded-at', String(Date.now()));
-            location.reload();
-          }
-        } catch {}
-      });
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(reg => reg.unregister())).catch(() => {});
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
     }
     const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
     if (standalone) return;
