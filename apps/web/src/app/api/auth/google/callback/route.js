@@ -2,7 +2,7 @@ import {NextResponse} from 'next/server';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import {db} from '@/lib/db';
-import {signToken,setAuthCookie} from '@/server/auth/auth';
+import {signToken,setAuthCookie,touchLastActive} from '@/server/auth/auth';
 
 // Google OAuth callback: exchange code, fetch profile, find-or-create user,
 // link to an existing email/password account with the same verified email,
@@ -62,10 +62,13 @@ export async function GET(req){
           emailVerifiedAt:new Date(),
           // Unusable random password; they can set one with Forgot password.
           passwordHash:await unusablePassword(),
+          lastActiveAt:new Date(),
         },
         include:{profile:true},
       });
     }
+    if(user.isActive===false)return fail('Your account has been deactivated by the admin. Please contact the admin to reactivate it.');
+    await touchLastActive({...user,lastActiveAt:null});
     setAuthCookie(signToken(user));
     const res=NextResponse.redirect(`${url.origin}${user.profile?'/dashboard':'/onboarding'}`);
     res.cookies.delete('ft_oauth_state');

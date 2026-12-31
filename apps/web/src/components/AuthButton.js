@@ -15,5 +15,5 @@ export default function AuthButton(){
   }
   if(user===undefined)return null;
   if(!user)return <a href="/" className="authbtn">Login</a>;
-  return <button className="authbtn" title={`Signed in as ${user.email}`} disabled={busy} onClick={logout}>{busy?'Logging out…':'Logout'}</button>;
+  return <>{user.isAdmin&&<a href="/admin" className="authbtn" style={{marginRight:8}}>Admin</a>}<button className="authbtn" title={`Signed in as ${user.email}`} disabled={busy} onClick={logout}>{busy?'Logging out…':'Logout'}</button></>;
 }
