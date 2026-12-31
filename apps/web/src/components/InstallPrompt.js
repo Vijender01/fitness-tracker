@@ -8,7 +8,20 @@ export default function InstallPrompt() {
   const [ios, setIos] = useState(false);
 
   useEffect(() => {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) {
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('/sw.js').then(reg => { try { reg.update(); } catch {} }).catch(() => {});
+      // New service worker took over (app updated): reload once so page and
+      // JS chunks always come from the same version. Guard prevents loops.
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        try {
+          if (hadController && !sessionStorage.getItem('ft-sw-reloaded')) {
+            sessionStorage.setItem('ft-sw-reloaded', '1');
+            location.reload();
+          }
+        } catch {}
+      });
+    }
     const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
     if (standalone) return;
     try { if (localStorage.getItem('ft-install-dismissed') === '1') return; } catch {}
