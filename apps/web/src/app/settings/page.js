@@ -30,7 +30,7 @@ export default function Settings(){
   if(!s)return <p>Loading…</p>;
   const c=s.connection,known=models.some(m=>m.id===c?.model);
   return(<div><h1>Settings</h1>
-  {msg&&<div className="card" role="status" style={{borderColor:msg.ok?'#22c55e':'#f87171'}}>{msg.text}
+  {msg&&<div className="card" role="status" style={{borderColor:msg.ok?'var(--ok)':'var(--err)'}}>{msg.text}
     {msg.link&&<> To revoke it completely, <a href={msg.link} target="_blank" rel="noreferrer">delete it on OpenRouter</a>.</>}</div>}
   <div className="card"><h2>Your AI</h2>
   {!c&&<>
@@ -38,11 +38,11 @@ export default function Settings(){
     <p className="muted">This uses OpenRouter credits. It does not use a ChatGPT Plus, Claude Pro or Gemini subscription. You can set a spending limit when you approve FitTrack.</p>
     <p className="muted">In use now: {s.ai.connected?`${s.ai.provider} · ${s.ai.model}`:'built-in rules, no AI'}</p>
     {s.available?<button disabled={!!busy} onClick={connect}>{busy==='connect'?'Opening OpenRouter…':'Connect with OpenRouter'}</button>
-      :<p style={{color:'#f87171'}}>AI connections are not set up on this server yet.</p>}
+      :<p style={{color:'var(--err)'}}>AI connections are not set up on this server yet.</p>}
   </>}
   {c&&<>
     <p>Connected to OpenRouter since {new Date(c.createdAt).toLocaleDateString()}. <a href={c.manageUrl} target="_blank" rel="noreferrer">Usage and limits</a></p>
-    {c.lastError&&<p style={{color:'#f87171'}}>Last request failed: {c.lastError}</p>}
+    {c.lastError&&<p style={{color:'var(--err)'}}>Last request failed: {c.lastError}</p>}
     <label htmlFor="model">Model (price per million tokens, input / output)</label>
     <select id="model" value={c.model} disabled={!!busy||!models.length} onChange={e=>choose(e.target.value)}>
       {!known&&<option value={c.model}>{c.model}</option>}

@@ -63,8 +63,8 @@ export default function Onboarding(){const r=useRouter();const[err,setErr]=useSt
    {' · '}<b>Carbs {preview.carbsG}g</b><Why content={whyCarbs(previewProfile)}/>
    {' · '}<b>Water {(preview.waterMl/1000).toFixed(1)}L</b><Why content={whyWater(previewProfile)}/></p>
  </div>}
- {err&&<p style={{color:'#f87171'}}>{err}</p>}
- {msg&&<p style={{color:'#22c55e',fontWeight:700}}>{msg}</p>}
+ {err&&<p style={{color:'var(--err)'}}>{err}</p>}
+ {msg&&<p style={{color:'var(--ok)',fontWeight:700}}>{msg}</p>}
  <button disabled={saving}>{saving?'Saving…':exists?'Save plan':'Generate my plan'}</button>
  {exists&&<a href="/dashboard"><button type="button" className="ghost">Go to dashboard</button></a>}
  </form></div></div>);}

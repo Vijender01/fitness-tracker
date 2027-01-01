@@ -341,14 +341,14 @@ function SvgDemo({ pattern = 'generic', size = 260, label = '', fixedT = null })
   const muscleLabel = LABELS[pattern] || LABELS[ALIAS[pattern]] || 'Target muscles';
   return (
     <div role="img" aria-label={label ? `Animated anatomical demo: ${label}, ${muscleLabel}` : 'Animated anatomical exercise demo'}
-      style={{ width: '100%', maxWidth: size, margin: '0 auto', background: '#ffffff', borderRadius: 16, border: '1px solid rgba(60,40,90,.14)', boxShadow: '0 6px 22px rgba(80,50,160,.10)', padding: '6px 4px 2px' }}>
+      style={{ width: '100%', maxWidth: size, margin: '0 auto', background: '#fffaf0', borderRadius: 20, border: '1px solid #e2d8c4', boxShadow: '0 10px 26px rgba(74,56,28,.12)', padding: '6px 4px 2px' }}>
       <svg viewBox="0 0 320 230" style={{ width: '100%', height: 'auto', display: 'block' }}>
-        <rect x="0" y="0" width="320" height="230" fill="#ffffff" />
-        <line x1="24" y1="208" x2="296" y2="208" stroke="#d8d2e6" strokeWidth="3" strokeLinecap="round" />
+        <rect x="0" y="0" width="320" height="230" fill="#fffaf0" />
+        <line x1="24" y1="208" x2="296" y2="208" stroke="#e2d8c4" strokeWidth="3" strokeLinecap="round" />
         {scene(pattern, t)}
         <g>
           <circle cx="34" cy="220" r="5" fill={RED} />
-          <text x="44" y="224" fontSize="11.5" fontWeight="700" fill="#4a3f63" fontFamily="system-ui, sans-serif">{muscleLabel}</text>
+          <text x="44" y="224" fontSize="11.5" fontWeight="700" fill="#5c4a2a" fontFamily="system-ui, sans-serif">{muscleLabel}</text>
         </g>
       </svg>
     </div>
@@ -370,16 +370,16 @@ export default function ExerciseDemo({ pattern = 'generic', size = 260, label = 
   const muscleLabel = LABELS[pattern] || LABELS[ALIAS[pattern]] || 'Target muscles';
   return (
     <div role="img" aria-label={label ? `Animated exercise demo: ${label}, ${muscleLabel}` : 'Animated exercise demo'}
-      style={{ width: '100%', maxWidth: size, margin: '0 auto', background: '#ffffff', borderRadius: 16, border: '1px solid rgba(60,40,90,.14)', boxShadow: '0 6px 22px rgba(80,50,160,.10)', padding: 6 }}>
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: '#eaf4fb' }}>
+      style={{ width: '100%', maxWidth: size, margin: '0 auto', background: '#fffaf0', borderRadius: 20, border: '1px solid #e2d8c4', boxShadow: '0 10px 26px rgba(74,56,28,.12)', padding: 6 }}>
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: '#f3efe7' }}>
         {demo.frames.map((src, i) => (
           <img key={src} src={src} alt="" loading="lazy" onError={() => setFailed(true)}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: frame === i ? 1 : 0, transition: 'opacity .45s ease-in-out' }} />
         ))}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 4px 2px' }}>
-        <span style={{ fontSize: 12, fontWeight: 700, color: '#4a3f63' }}>● {muscleLabel}</span>
-        <a href="https://repdb.co" target="_blank" rel="nofollow noopener noreferrer" style={{ fontSize: 10.5, color: '#8a7fa8', textDecoration: 'none', whiteSpace: 'nowrap' }}>{REPDB_CREDIT}</a>
+        <span style={{ fontSize: 12, fontWeight: 700, color: '#5c4a2a' }}>● {muscleLabel}</span>
+        <a href="https://repdb.co" target="_blank" rel="nofollow noopener noreferrer" style={{ fontSize: 10.5, color: '#9a8a6d', textDecoration: 'none', whiteSpace: 'nowrap' }}>{REPDB_CREDIT}</a>
       </div>
     </div>
   );
