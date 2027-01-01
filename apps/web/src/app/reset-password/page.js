@@ -15,6 +15,6 @@ export default function ResetPassword(){
     <label htmlFor="pw">New password (6 or more characters)</label><input id="pw" type="password" autoComplete="new-password" minLength={6} value={pw} onChange={e=>setPw(e.target.value)} required/>
     <label htmlFor="again">Repeat new password</label><input id="again" type="password" autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)} required/>
     <p className="muted">This signs you out on all other devices.</p><button disabled={busy}>{busy?'Saving…':'Save password'}</button></form>}
-  {err&&<p role="alert" style={{color:'#f87171'}}>{err}</p>}
+  {err&&<p role="alert" style={{color:'var(--err)'}}>{err}</p>}
   <p><a href="/forgot-password">Send a new link</a></p></div></div>);
 }

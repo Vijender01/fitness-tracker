@@ -23,7 +23,7 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  async function addWeight(){await fetch('/api/weight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weightKg:w})});location.reload();}
  const t=displayTargets(p);const warnings=foodWarnings({protein:d.protein,carbs:d.carbs??null},p);
  const goalPct=Math.round((pct(d.calories,p.calories)+pct(d.protein,p.proteinG)+pct(d.waterMl,p.waterMl))/3);
- return(<div><p className="muted" style={{marginBottom:0}}>Hello 👋</p><h1 style={{marginTop:2}}>Today's progress</h1>
+ return(<div><p className="eyebrow" style={{marginBottom:0}}>Hello 👋 · Today</p><h1 style={{marginTop:4}}>Today's <em>progress</em></h1>
  <div className="card"><div className="ringwrap"><div className="ring" style={{background:`conic-gradient(var(--accent) ${goalPct}%, var(--ring-track) 0)`}}><div className="ringinner">{goalPct}%</div></div>
  <div><span className="pill">Daily goal</span><p className="muted">Calories, protein and water combined.<br/>Keep going — small steps daily 💪</p></div></div></div>
  <div className="grid">
@@ -36,15 +36,15 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
   {waterMsg&&<p className="muted" role="alert" style={{fontSize:13}}>{waterMsg}</p>}</div>
  </div>
  {warnings.map(w=><Why key={w.kind} label={w.text} content={w.why}/>)}
- <div className="card hero"><span className="pill" style={{background:"rgba(255,255,255,.22)",color:"#fff"}}>{isCustom?`My Program · ${d.customProgram.name}`:isCustomRest?'My Program · Rest day':"Today's workout"}</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>
+ <div className="card hero"><span className="pill">{isCustom?`My Program · ${d.customProgram.name}`:isCustomRest?'My Program · Rest day':"Today's workout"}</span><h2> {day.title} <span className="muted">({p.workoutTime})</span></h2>
  <p className="muted" style={{fontSize:13}}>Order: big lifts first while fresh, isolation after.<Why content={{title:'Why this exercise order?',lines:['Compound lifts (squat, press, row) come first while you are fresh — they need the most strength, balance and focus, and they drive most of your progress.','Isolation work (curls, lateral raises, extensions) comes after, when the target muscle is already warm and a lighter, controlled weight is exactly right.','Returning after a break or with joint pain? The Workout page will suggest flipping this — isolation/warm-up first — and starting lighter. Your choice either way.']}}/></p>
  {day.exercises.map(e=><p key={e.name}>{e.name} — {e.sets} × {e.reps} · rest {e.restSec}s{d.recommendations?.[e.name]?` · 🎯 ${d.recommendations[e.name].weightKg} kg`:''}</p>)}
  {isCustomRest&&<p>🌙 Rest day in your program — recover, eat, sleep. Generated plan below only if you still want to train.</p>}
- <a href="/workout"><button className="bigbtn" style={{background:"#fff",color:"#221c35"}}>▶ Start Workout</button></a>
- <p style={{margin:'4px 0'}}><a href="/program" style={{color:'#fff',fontWeight:700}}>🗓️ Edit my program</a></p></div>
+ <a href="/workout"><button className="bigbtn" style={{background:"#f7f1e3",color:"#16130e"}}>▶ Start Workout</button></a>
+ <p style={{margin:'4px 0'}}><a href="/program" style={{color:'#f7f1e3',fontWeight:700}}>🗓️ Edit my program</a></p></div>
  <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback'})</span></h2>
  <p><a href="/settings">{d.ai?.own?'Change model':'Use your own AI account'}</a></p>
- {d.ai?.lastError&&<p style={{color:'#f87171'}}>{d.ai.lastError} <a href="/settings">Fix in Settings</a></p>}
+ {d.ai?.lastError&&<p style={{color:'var(--err)'}}>{d.ai.lastError} <a href="/settings">Fix in Settings</a></p>}
  {d.latestInsight?<p>{d.latestInsight}</p>:<p className="muted">Finish a workout and your coach insight will appear here.</p>}
  <p className="muted">Vector memory: {d.memoryCount||0} memories · embeddings: {d.ai?.embeddings}</p>
  <button className="ghost" disabled={busy} onClick={weekly}>{busy?'Thinking…':'Weekly review'}</button>

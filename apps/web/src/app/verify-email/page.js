@@ -11,6 +11,6 @@ export default function VerifyEmail(){
   {!token?<p>This link is incomplete. Open the link in your email again.</p>:<form onSubmit={submit}>
     <label htmlFor="pw">Enter your FitTrack password to finish</label><input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e=>setPw(e.target.value)} required/>
     <button disabled={busy}>{busy?'Confirming…':'Confirm and log in'}</button></form>}
-  {err&&<p role="alert" style={{color:'#f87171'}}>{err}</p>}
+  {err&&<p role="alert" style={{color:'var(--err)'}}>{err}</p>}
   <p><a href="/forgot-password">Forgot password?</a> · <a href="/">Back to login</a></p></div></div>);
 }

@@ -8,6 +8,6 @@ export default function ForgotPassword(){
   return(<div><h1>Forgot password</h1><div className="card"><p className="muted">Enter your email and we will send you a link to choose a new password.</p>
   <form onSubmit={submit}><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/>
   <button disabled={busy}>{busy?'Sending…':'Send reset link'}</button></form>
-  {res&&<p role="status" style={{color:res.error?'#f87171':'#4ade80'}}>{res.error||res.message}</p>}
+  {res&&<p role="status" style={{color:res.error?'var(--err)':'var(--ok)'}}>{res.error||res.message}</p>}
   <p><a href="/">Back to login</a></p></div></div>);
 }
