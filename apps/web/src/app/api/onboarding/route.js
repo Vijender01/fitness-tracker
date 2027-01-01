@@ -28,7 +28,7 @@ export async function POST(req){const u=await currentUser();if(!u)return NextRes
  if(!plan||typeof plan!=='object'||!Array.isArray(plan.workout)||!Array.isArray(plan.meals)){plan=generatePlan(p);source='rule-based-fallback';}
  // Transparent formula stored with the plan + on the profile.
  plan={...plan,explanations:t.formula};
- const data={...p,calories:t.calories,proteinG:t.proteinG,carbsG:t.carbsG,waterMl:t.waterMl,proteinFormula:t.formula,plan};
+ const data={...p,proteinOverrideG:null,calories:t.calories,proteinG:t.proteinG,carbsG:t.carbsG,waterMl:t.waterMl,proteinFormula:t.formula,plan};
  const profile=await db.profile.upsert({where:{userId:u.id},update:data,create:{userId:u.id,...data}});
  try{await db.weightLog.create({data:{userId:u.id,date:new Date().toISOString().slice(0,10),weightKg:p.weightKg}});}catch(e){console.error('Weight log failed (non-fatal):',e.message);}
  return NextResponse.json({profile,source});
