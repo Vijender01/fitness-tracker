@@ -35,12 +35,18 @@ export async function exchangeCode(code,verifier){
 export const getConnection=userId=>db.aiConnection.findUnique({where:{userId}});
 export async function saveConnection(userId,key){
   const encryptedKey=encryptKey(key,userId);
-  await db.aiConnection.upsert({where:{userId},update:{encryptedKey,lastError:null},
-    create:{userId,encryptedKey,model:DEFAULT_MODEL}});
+  // OAuth always means OpenRouter, even if the user previously pasted another
+  // provider's key. An existing model choice is kept only for OpenRouter rows.
+  const existing=await getConnection(userId);
+  const keepModel=existing&&(!existing.provider||existing.provider==='openrouter');
+  await db.aiConnection.upsert({where:{userId},
+    update:{encryptedKey,provider:'openrouter',baseUrl:null,lastError:null,...(keepModel?{}:{model:DEFAULT_MODEL})},
+    create:{userId,encryptedKey,provider:'openrouter',model:DEFAULT_MODEL}});
 }
 // updateMany: does not throw if the user disconnected while a request was running.
 export const setLastError=(userId,lastError)=>db.aiConnection.updateMany({where:{userId},data:{lastError}});
 export function manageUrl(conn){
+  if(conn.provider&&conn.provider!=='openrouter')return null;
   try{return `https://openrouter.ai/keys/${createHash('sha256').update(decryptKey(conn.encryptedKey,conn.userId)).digest('hex')}`;}
   catch{return 'https://openrouter.ai/keys';}
 }

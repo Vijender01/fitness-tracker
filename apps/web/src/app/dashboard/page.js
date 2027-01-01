@@ -1,5 +1,6 @@
 'use client';import {useEffect,useState} from 'react';
 import Why from '../../components/Why';
+import MarkdownText from '../../components/MarkdownText';
 import Skeleton from '../../components/Skeleton';
 import {cachedJson,invalidate} from '../../lib/clientCache';
 import {displayTargets,whyProtein,whyCalories,whyCarbs,whyWater,foodWarnings,waterWarning} from '../../lib/nutrition';
@@ -42,15 +43,14 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  {isCustomRest&&<p>🌙 Rest day in your program — recover, eat, sleep. Generated plan below only if you still want to train.</p>}
  <a href="/workout"><button className="bigbtn" style={{background:"#f7f1e3",color:"#16130e"}}>▶ Start Workout</button></a>
  <p style={{margin:'4px 0'}}><a href="/program" style={{color:'#f7f1e3',fontWeight:700}}>🗓️ Edit my program</a></p></div>
- <div className="card"><h2>🧠 AI Coach <span className="muted">({d.ai?.connected?d.ai.provider+' · '+d.ai.model:'rule-based fallback'})</span></h2>
+ <div className="card"><h2>🧠 AI Coach{d.ai?.own&&<span className="muted"> · {d.ai.provider}</span>}</h2>
  <p><a href="/settings">{d.ai?.own?'Change model':'Use your own AI account'}</a></p>
  {d.ai?.lastError&&<p style={{color:'var(--err)'}}>{d.ai.lastError} <a href="/settings">Fix in Settings</a></p>}
- {d.latestInsight?<p>{d.latestInsight}</p>:<p className="muted">Finish a workout and your coach insight will appear here.</p>}
- <p className="muted">Vector memory: {d.memoryCount||0} memories · embeddings: {d.ai?.embeddings}</p>
+ {d.latestInsight?<MarkdownText text={d.latestInsight}/>:<p className="muted">Finish a workout and your coach insight will appear here.</p>}
  <button className="ghost" disabled={busy} onClick={weekly}>{busy?'Thinking…':'Weekly review'}</button>
- {review&&<p>{review.review} <span className="muted">({review.source})</span></p>}</div>
+ {review&&<MarkdownText text={review.review}/>}</div>
  <div className="card"><h2>Food plan</h2>{p.plan.meals.map(m=><p key={m.meal}><b>{m.meal}</b> <span className="muted">{m.time}</span> — {m.items}</p>)}
- <p className="muted">{p.plan.notes}</p><a href="/food"><button className="ghost">Log food</button></a></div>
+ <MarkdownText text={p.plan.notes}/><a href="/food"><button className="ghost">Log food</button></a></div>
  <div className="grid"><div className="card"><h2>Weight trend</h2>
  {d.weights.slice(-8).map(x=><p key={x.id}>{x.date}: {x.weightKg} kg</p>)}
  <div className="row"><input style={{width:140}} type="number" step="0.1" placeholder="kg" value={w} onChange={e=>setW(e.target.value)}/><button onClick={addWeight}>Log weight</button></div></div>
