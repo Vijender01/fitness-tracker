@@ -1,4 +1,5 @@
 import {computeTargets} from '../../lib/nutrition';
+import {adjustExercises,genderNote} from '../../lib/gender';
 // Rule-based personalised plan generator (works with no AI key).
 const SPLITS={
  3:[['Full Body A','Squat,Bench Press,Bent-over Row,Romanian Deadlift,Plank'],['Full Body B','Deadlift,Overhead Press,Lat Pulldown,Leg Press,Biceps Curl'],['Full Body C','Leg Press,Incline DB Press,Seated Row,Hip Thrust,Calf Raise']],
@@ -9,10 +10,10 @@ const SPLITS={
 export function generatePlan(p){
   const days=SPLITS[Math.min(6,Math.max(3,p.gymDays))]||SPLITS[4];
   const big=/Squat|Deadlift|Bench|Row|Press/;
-  const workout=days.map(([title,list])=>({title,exercises:list.split(',').map(name=>({
+  const workout=days.map(([title,list])=>({title,exercises:adjustExercises(list.split(',').map(name=>({
     name,sets:p.experience==='beginner'?3:4,
     reps:p.goal==='strength'?'4-6':p.goal==='fat-loss'?'10-15':'8-12',
-    restSec:big.test(name)?150:75}))}));
+    restSec:big.test(name)?150:75})),p.sex,title)}));
   const veg=p.diet!=='non-veg';
   const meals=[
     {meal:'Breakfast',time:'8:00 AM',items:veg?'Paneer parantha (100g paneer) + curd + milk':'4 eggs + oats + milk'},
@@ -23,6 +24,6 @@ export function generatePlan(p){
     {meal:'Dinner',time:'9:30 PM',items:veg?'Roti + paneer bhurji / dal + sabzi':'Roti + chicken/fish + sabzi'},
     {meal:'Before bed',time:'10:30 PM',items:'Warm milk'},
   ];
-  return {workout,meals,notes:'Progressive overload: hit top of rep range on all sets, then add 2.5-5 kg next session. Keep 1-2 reps in reserve.'};
+  return {workout,meals,notes:(genderNote(p)?genderNote(p).headline+' ':'')+'Progressive overload: hit top of rep range on all sets, then add 2.5-5 kg next session. Keep 1-2 reps in reserve.'};
 }
 export function targets(p){return computeTargets(p);}

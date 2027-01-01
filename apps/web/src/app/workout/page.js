@@ -8,6 +8,7 @@ import {cachedJson} from '../../lib/clientCache';
 import { gentlerPlan, gentlerOrder } from '../../lib/nutrition';
 import { PROGRAMS, SOURCES, exerciseRef } from '../../lib/references';
 import { BODY_PARTS, bodyPartStats } from '../../lib/bodyParts';
+import { adjustExercises, genderNote, startingWeight } from '../../lib/gender';
 import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking, listVoices, startLine, restLine, restOverLine, finishLine, loggedLine } from '../../lib/coach';
 
 function targetReps(range) { const { lo, hi } = parseRange(range); return Math.round((lo + hi) / 2); }
@@ -182,8 +183,9 @@ export default function Workout() {
     const last = history[`${st.exercise}#${st.setNo}`] || history[`${st.exercise}#1`];
     const rec = recs[st.exercise];
     const adj = adjustments[st.exercise];
-    let w = rec ? rec.weightKg : (last && last.weightKg ? last.weightKg : (st.startWeightKg || ''));
-    let why = rec ? rec.why : (last ? `last time ${last.weightKg} kg × ${last.reps}` : (st.startWeightKg ? `your program starting weight ${st.startWeightKg} kg — history takes over after you log it` : 'first time — pick a weight you can control, 1–2 reps in reserve'));
+    const starter = (!rec && !(last && last.weightKg) && !st.startWeightKg) ? startingWeight(st.exercise, profile) : null;
+    let w = rec ? rec.weightKg : (last && last.weightKg ? last.weightKg : (st.startWeightKg || (starter ? starter.weightKg : '')));
+    let why = rec ? rec.why : (last ? `last time ${last.weightKg} kg × ${last.reps}` : (st.startWeightKg ? `your program starting weight ${st.startWeightKg} kg — history takes over after you log it` : (starter ? starter.why : 'first time — pick a weight you can control, 1–2 reps in reserve')));
     // Template exercises may not be in plan recommendations: apply stored condition directly.
     if (!rec && w && adj && Math.abs(adj.factor - 1) > 0.001) {
       w = Math.max(2.5, Math.round(w * adj.factor / 2.5) * 2.5);
@@ -204,9 +206,10 @@ export default function Workout() {
   }
 
   function choosePart(part) {
-    origExercises.current = part.exercises;
-    if (gentle) { setDay({ title: part.title, exercises: gentlerOrder(part.exercises) }); setGentlerApplied(true); }
-    else { setDay({ title: part.title, exercises: part.exercises }); setGentlerApplied(false); }
+    const tuned = adjustExercises(part.exercises, profile?.sex, part.title);
+    origExercises.current = tuned;
+    if (gentle) { setDay({ title: part.title, exercises: gentlerOrder(tuned) }); setGentlerApplied(true); }
+    else { setDay({ title: part.title, exercises: tuned }); setGentlerApplied(false); }
     setChosen(part.title); setPicker(false); setPhase('ready');
     setMsg(gentle ? `${part.title} loaded with gentler order (isolation first). Your saved plan is untouched — this is just for today.` : `${part.title} loaded for today. Your saved plan/program is untouched.`);
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
@@ -327,7 +330,7 @@ export default function Workout() {
       <h1 style={{ marginTop: 4 }}>Choose <em>body part</em></h1>
       <p className="muted">Pick what you want to hit — like Back + Biceps today. We load the exercises, your coach guides every set, and your saved plan/program stays exactly as it is.</p>
       <div className="partgrid">
-        {BODY_PARTS.map(part => { const st = bodyPartStats(part); return (
+        {BODY_PARTS.map(part => { const st = bodyPartStats({ ...part, exercises: adjustExercises(part.exercises, profile?.sex, part.title) }); return (
           <button key={part.id} className="partcard" onClick={() => choosePart(part)}>
             <span className="particon" aria-hidden="true">{part.icon}</span>
             <b>{part.title}</b>
@@ -357,12 +360,14 @@ export default function Workout() {
             : <button className="ghost" style={{ minHeight: 48 }} onClick={() => { if (origExercises.current) setDay({ ...day, exercises: origExercises.current }); setGentlerApplied(false); setMsg('Back to the original order.'); }}>Keep original order</button>}
         </div>
       </div>}
+      {genderNote(profile) && <div className="card" style={{ padding: '12px 18px' }}><p style={{ margin: '4px 0' }}>{genderNote(profile).headline}<Why content={genderNote(profile).why} /></p></div>}
+      {profile && !profile.sex && <p className="muted">Optional: add sex in <a href="/onboarding">Plan</a> for tuned reps, rests and first-time starting weights. Nothing is locked either way.</p>}
       <div className="card">{day.exercises.map((e, i) => (
         <p key={e.name + i}><b>{i + 1}. {e.name}</b> <span className="muted">{e.sets} sets × {e.reps} reps · rest {e.restSec}s{prs[e.name] ? ` · PR ${prs[e.name]} kg` : ''}{recs[e.name] ? ` · Start ${recs[e.name].weightKg} kg` : ''}{adjustments[e.name] && Math.abs(adjustments[e.name].factor - 1) > 0.001 ? ` · ${adjustments[e.name].factor < 1 ? 'starting lighter (dropped last time)' : 'starting heavier (strong last time)'}` : ''}</span><br /><span className="muted">🎯 {cueFor(e.name, 1)} · Muscles: {exerciseRef(e.name).muscles}</span><br /><a href={exerciseRef(e.name).youtube} target="_blank" rel="noreferrer">▶ Form video search</a> <span className="muted">({exerciseRef(e.name).youtubeLabel})</span> · <a href="/sources">Trusted sources</a></p>
       ))}
         <p className="muted">{steps.length} sets total
           <Why label="Why this order?" content={{ title: 'Why this exercise order?', lines: [gentlerApplied ? 'Gentler order is on: isolation/warm-up movements first to pump blood into the joints and rehearse the pattern before heavy compounds — ideal when returning after a break or training around pain.' : 'Big compound lifts first while you are fresh — they need the most strength and focus and drive most progress. Isolation work follows, when the muscle is warm and controlled lighter weights are exactly right.', 'You can reorder anytime by choosing a different program/template — order is a suggestion, not a rule.'] }} />
-          <Why label="Why these weights?" content={{ title: 'Why these starting weights?', lines: ['Starting weights come from the average of your last 3 working sets for each exercise, adjusted for reps: hit the top of the rep range and you earn +2.5 kg (lower body +5 kg); fall short or drop a set and the next start goes lighter automatically.', ...(gentle ? [`Today a gentler start is also suggested (about ${Math.round((1 - gentle.factor) * 100)}% lighter on first sets) because ${gentle.pain ? 'you reported ' + gentle.pain + ' pain' : 'you are returning after a break'}. Tap the Why? on the banner above for the full reasoning.`] : []), 'First time on an exercise? Pick a weight you can control with 1-2 reps in reserve — the app learns from there.'] }} />
+          <Why label="Why these weights?" content={{ title: 'Why these starting weights?', lines: ['Starting weights come from the average of your last 3 working sets for each exercise, adjusted for reps: hit the top of the rep range and you earn +2.5 kg (lower body +5 kg); fall short or drop a set and the next start goes lighter automatically.', ...(gentle ? [`Today a gentler start is also suggested (about ${Math.round((1 - gentle.factor) * 100)}% lighter on first sets) because ${gentle.pain ? 'you reported ' + gentle.pain + ' pain' : 'you are returning after a break'}. Tap the Why? on the banner above for the full reasoning.`] : []), 'First time on an exercise? If you added sex in Plan, the app suggests a conservative starting estimate from your bodyweight and experience; otherwise pick a weight you can control with 1-2 reps in reserve. Your logged history replaces estimates from the next session.'] }} />
         </p></div>
       {msg && <p>{msg}</p>}
       <div className="row" style={{ justifyContent: 'center', margin: '8px 0' }}>{voiceBtn}</div>
@@ -381,8 +386,8 @@ export default function Workout() {
             <p className="muted">{pr.rules.join(' · ')}</p>
             <p className="muted">Sources: {pr.sourceIds.map(id=>{const so=SOURCES.find(x=>x.id===id);return so?<span key={id}><a href={so.url} target="_blank" rel="noreferrer">{so.name.split('—')[0].trim()} ↗</a>{' '}</span>:null;})}</p>
             <div className="row" style={{flexWrap:'wrap',gap:8}}>
-              {pr.days.map(d=><button key={d.title} className="ghost" style={{minHeight:48}} onClick={()=>{setDay(d);setChosen(null);setMsg(pr.goal+' loaded — tap Start Workout.');window.scrollTo({top:0,behavior:'smooth'});}}>{d.title.replace(pr.goal+' — ','')}</button>)}
-              <button className="ghost" style={{minHeight:48}} onClick={async()=>{for(const d of pr.days) await saveTemplate(d); setMsg(pr.goal+' saved to your workouts.');}}>💾 Save program</button>
+              {pr.days.map(d=><button key={d.title} className="ghost" style={{minHeight:48}} onClick={()=>{setDay({ ...d, exercises: adjustExercises(d.exercises, profile?.sex, d.title) });setChosen(null);setMsg(pr.goal+' loaded — tap Start Workout.');window.scrollTo({top:0,behavior:'smooth'});}}>{d.title.replace(pr.goal+' — ','')}</button>)}
+              <button className="ghost" style={{minHeight:48}} onClick={async()=>{for(const d of pr.days) await saveTemplate({ ...d, exercises: adjustExercises(d.exercises, profile?.sex, d.title) }); setMsg(pr.goal+' saved to your workouts.');}}>💾 Save program</button>
             </div>
           </div>))}
       </div>
@@ -396,7 +401,7 @@ export default function Workout() {
         ))}
         <p className="muted">Add a preset:</p>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          {PRESETS.map(p => <button key={p.title} className="ghost" style={{ minHeight: 48 }} onClick={async () => { await saveTemplate(p); setDay(p); }}>{p.title}</button>)}
+          {PRESETS.map(p => <button key={p.title} className="ghost" style={{ minHeight: 48 }} onClick={async () => { const tuned = { ...p, exercises: adjustExercises(p.exercises, profile?.sex, p.title) }; await saveTemplate(tuned); setDay(tuned); }}>{p.title}</button>)}
           {planDay && day.title !== planDay.title && <button className="ghost" style={{ minHeight: 48 }} onClick={() => setDay(planDay)}>Today’s plan: {planDay.title}</button>}
         </div>
       </div>

@@ -17,7 +17,8 @@ export async function POST(req){const u=await currentUser();if(!u)return NextRes
   trainingIntensity:['moderate','regular','intense'].includes(b.trainingIntensity)?b.trainingIntensity:null,
   returningAfterBreak:typeof b.returningAfterBreak==='boolean'?b.returningAfterBreak:null,
   daysSinceLastWorkout:optNum(b.daysSinceLastWorkout,0,3650)!=null?Math.round(+b.daysSinceLastWorkout):null,
-  jointPainToday:['knee','shoulder','back','none'].includes(b.jointPainToday)?b.jointPainToday:null};
+  jointPainToday:['knee','shoulder','back','none'].includes(b.jointPainToday)?b.jointPainToday:null,
+  sex:['female','male'].includes(b.sex)?b.sex:null};
  if(!p.age||p.age<10||p.age>100||!p.heightCm||p.heightCm<100||p.heightCm>250||!p.weightKg||p.weightKg<30||p.weightKg>300)
   return NextResponse.json({error:'Please check age, height (cm) and weight (kg) — values look out of range'},{status:400});
  const t=targets(p);

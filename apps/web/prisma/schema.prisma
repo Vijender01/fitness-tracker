@@ -55,6 +55,7 @@ model Profile {
   returningAfterBreak Boolean?
   daysSinceLastWorkout Int?
   jointPainToday      String?
+  sex                 String? // 'female' | 'male' | null (prefer not to say)
   proteinFormula      Json?
   plan        Json
   updatedAt   DateTime @updatedAt
