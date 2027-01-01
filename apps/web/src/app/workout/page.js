@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ExerciseDemo from '../../components/ExerciseDemo';
+import MarkdownText from '../../components/MarkdownText';
 import Why from '../../components/Why';
 import Skeleton from '../../components/Skeleton';
 import {cachedJson} from '../../lib/clientCache';
@@ -377,7 +378,7 @@ export default function Workout() {
         <p>{summary.exercises} exercises · {summary.durationMin} min · total volume {Math.round(summary.volume).toLocaleString()} kg</p>
         {summary.newPrs.map(p => <p key={p.exercise}>🏆 New PR — {p.exercise}: {p.weightKg} kg</p>)}
         {summary.all.map((s, i) => <p key={i} className="muted">{s.exercise} · set {s.setNo} — {s.weightKg} kg × {s.reps}</p>)}</div>
-      {summary.insight && <div className="card"><h3>🧠 Coach insight <span className="muted">({summary.insightSource === 'llm' ? 'AI' : 'rule-based'})</span></h3><p>{summary.insight}</p>
+      {summary.insight && <div className="card"><h3>🧠 Coach insight</h3><MarkdownText text={summary.insight}/>
         <p className="muted">Saved to vector memory{summary.similarCount ? ` · ${summary.similarCount} similar past session(s) recalled` : ''}</p></div>}
       <button className="ghost bigbtn" onClick={() => saveTemplate({ title: day.title, exercises: day.exercises })}>💾 Save this workout for next time</button>
       <a href="/dashboard"><button className="bigbtn">Back to dashboard</button></a>

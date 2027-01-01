@@ -170,6 +170,11 @@ model AiConnection {
   userId       String   @id
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   encryptedKey String
+  // Bring-your-own-key provider. Rows from before multi-provider support are
+  // OpenRouter OAuth connections, hence the default; baseUrl is only set for
+  // the custom OpenAI-compatible provider.
+  provider     String   @default("openrouter")
+  baseUrl      String?
   model        String
   lastError    String?
   createdAt    DateTime @default(now())

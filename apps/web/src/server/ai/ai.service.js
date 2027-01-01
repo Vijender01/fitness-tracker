@@ -6,27 +6,20 @@
 import {generatePlan} from '../plans/generator';
 import {searchMemories,storeMemory} from './embeddings';
 import {decryptKey} from './crypto';
-import {API_BASE,friendlyError,getConnection,setLastError} from './openrouter';
+import {getConnection,setLastError} from './openrouter';
+import {chatCompletion,friendlyProviderError,resolveConnection} from './providers';
 export {embedText,storeMemory,searchMemories} from './embeddings';
 const BASE=()=>process.env.AI_BASE_URL||'https://generativelanguage.googleapis.com/v1beta/openai/';
 const MODEL=()=>process.env.AI_MODEL||'gemini-3.5-flash-lite';
 export async function aiStatus(userId){
   const embeddings=process.env.HF_API_KEY?'Hugging Face':'local-hash-fallback';
   let own=null;try{own=userId?await getConnection(userId):null;}catch(e){console.error('AI status connection check failed:',e.message);}
-  if(own)return{connected:true,own:true,provider:'Your OpenRouter',model:own.model,lastError:own.lastError,embeddings};
+  if(own){const r=resolveConnection(own);return{connected:true,own:true,provider:`Your ${r.short}`,providerId:r.provider,model:r.model,lastError:own.lastError,embeddings};}
   const key=process.env.AI_API_KEY;
   return{connected:!!key,own:false,provider:key?(BASE().includes('googleapis')?'Gemini (free tier)':BASE().includes('groq')?'Groq (free tier)':'Custom OpenAI-compatible'):'rule-based fallback',
     model:key?MODEL():null,embeddings};}
-async function chat({base,key,model,messages,...extra}){
-  const r=await fetch(`${base.replace(/\/?$/,'/')}chat/completions`,{method:'POST',
-    headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},
-    body:JSON.stringify({model,messages,temperature:0.5,...extra}),signal:AbortSignal.timeout(60000)});
-  if(!r.ok){const b=await r.text().catch(()=> '');throw Object.assign(new Error('llm '+r.status+' '+b.slice(0,300)),{status:r.status});}
-  const j=await r.json();
-  // OpenRouter can report an upstream failure inside a 200 response.
-  if(j.error)throw Object.assign(new Error('llm '+j.error.code),{status:+j.error.code||0});
-  return j.choices?.[0]?.message?.content?.trim()||null;
-}
+const chat=({base,key,model,messages,max_tokens})=>
+  chatCompletion({baseUrl:base,key,model,messages,maxTokens:max_tokens});
 // A connected user always uses their own account. If it fails we do not switch to
 // the app's key: callers use rule-based output and the user sees lastError.
 async function llm(messages,userId){
@@ -35,16 +28,18 @@ async function llm(messages,userId){
     const key=process.env.AI_API_KEY;
     return key?chat({base:BASE(),key,model:MODEL(),messages}):null;
   }
+  const r=resolveConnection(own);
   let key;try{key=decryptKey(own.encryptedKey,userId);}catch{}
   try{
     if(!key)throw Object.assign(new Error('stored key unreadable'),{status:401});
-    const text=await chat({base:API_BASE(),key,model:own.model,messages,max_tokens:8000});
+    const text=await chat({base:r.baseUrl,key,model:r.model,messages,max_tokens:8000});
     if(!text)throw new Error('empty reply');
     if(own.lastError)await setLastError(userId,null);
     return text;
   }catch(e){
-    console.error('OpenRouter request failed:',e.message);
-    const message=friendlyError(e.status);await setLastError(userId,message);
+    console.error(`${r.short} request failed:`,e.message);
+    const message=e.network?`Could not reach ${r.short}. Try again shortly.`:friendlyProviderError(r.provider,e.status);
+    await setLastError(userId,message);
     throw new Error(message);
   }
 }
