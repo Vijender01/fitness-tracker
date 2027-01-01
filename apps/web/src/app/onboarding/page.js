@@ -2,10 +2,10 @@
 import Why from '../../components/Why';
 import {computeTargets,whyProtein,whyCalories,whyCarbs,whyWater} from '../../lib/nutrition';
 const DEFAULTS={age:25,heightCm:183,weightKg:87,goal:'muscle-gain',diet:'veg-eggs',experience:'experienced',gymDays:6,workoutTime:'7:30 PM',mealTimes:'Breakfast 8 AM, Lunch 1:30 PM, Dinner 9:30 PM',
- muscleMassKg:'',bodyFatPct:'',trainingIntensity:'',returningAfterBreak:false,daysSinceLastWorkout:'',jointPainToday:'none'};
+ sex:'',muscleMassKg:'',bodyFatPct:'',trainingIntensity:'',returningAfterBreak:false,daysSinceLastWorkout:'',jointPainToday:'none'};
 const fromProfile=p=>({age:p.age,heightCm:p.heightCm,weightKg:p.weightKg,goal:p.goal,diet:p.diet,experience:p.experience,
  gymDays:p.gymDays,workoutTime:p.workoutTime||DEFAULTS.workoutTime,mealTimes:p.mealTimes||DEFAULTS.mealTimes,
- muscleMassKg:p.muscleMassKg??'',bodyFatPct:p.bodyFatPct??'',trainingIntensity:p.trainingIntensity||'',
+ sex:p.sex||'',muscleMassKg:p.muscleMassKg??'',bodyFatPct:p.bodyFatPct??'',trainingIntensity:p.trainingIntensity||'',
  returningAfterBreak:!!p.returningAfterBreak,daysSinceLastWorkout:p.daysSinceLastWorkout??'',jointPainToday:p.jointPainToday||'none'});
 export default function Onboarding(){const r=useRouter();const[err,setErr]=useState('');const[msg,setMsg]=useState('');
  const[f,setF]=useState(DEFAULTS);const[loading,setLoading]=useState(true);const[saving,setSaving]=useState(false);const[exists,setExists]=useState(false);
@@ -33,6 +33,7 @@ export default function Onboarding(){const r=useRouter();const[err,setErr]=useSt
  const pc=preview?.formula.protein;
  return(<div><h1>Your personalised plan</h1><div className="card"><form onSubmit={submit}>
  <div className="grid"><div><label>Age</label><input type="number" value={f.age} onChange={e=>set('age',e.target.value)}/></div>
+ <div><label>Sex (optional)</label><select value={f.sex} onChange={e=>set('sex',e.target.value)}><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option></select></div>
  <div><label>Height (cm)</label><input type="number" value={f.heightCm} onChange={e=>set('heightCm',e.target.value)}/></div>
  <div><label>Weight (kg)</label><input type="number" step="0.1" value={f.weightKg} onChange={e=>set('weightKg',e.target.value)}/></div>
  <div><label>Goal</label><select value={f.goal} onChange={e=>set('goal',e.target.value)}><option value="muscle-gain">Build muscle & gain size</option><option value="fat-loss">Fat loss</option><option value="strength">Strength</option><option value="maintain">Maintain</option></select></div>
@@ -40,6 +41,7 @@ export default function Onboarding(){const r=useRouter();const[err,setErr]=useSt
  <div><label>Experience</label><select value={f.experience} onChange={e=>set('experience',e.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="experienced">Experienced (2+ yrs)</option></select></div>
  <div><label>Gym days / week</label><input type="number" min="3" max="6" value={f.gymDays} onChange={e=>set('gymDays',e.target.value)}/></div>
  <div><label>Workout time</label><input value={f.workoutTime} onChange={e=>set('workoutTime',e.target.value)}/></div></div>
+ <p className="muted" style={{fontSize:13,margin:'4px 0'}}>Sex only tunes estimates and defaults — protein/calorie maths, rep/rest defaults and first-time starting weights. Every exercise stays open to everyone, and your goal and history always override it.{exists&&!f.sex?' Add it anytime; nothing changes until you save.':''}</p>
  <label>Meal times</label><input value={f.mealTimes} onChange={e=>set('mealTimes',e.target.value)}/>
  <details className="trainer" open={!!(f.muscleMassKg||f.bodyFatPct||f.trainingIntensity||f.returningAfterBreak||f.daysSinceLastWorkout||f.jointPainToday!=='none')}>
   <summary>Trainer details (optional) — sharper protein &amp; gentler starts</summary>

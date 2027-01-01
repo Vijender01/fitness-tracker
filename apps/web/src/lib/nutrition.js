@@ -5,6 +5,7 @@
 // labelled weight-based estimate. Evidence sanity bounds (ACSM/ISSN-style
 // 1.4-2.4 g/kg bodyweight for training goals) floor/cap the final target so
 // a small skeletal-muscle reading never produces an unrealistically low goal.
+import {normalizeSex,leanFraction,bmrConstant,sexLabel} from './gender';
 export const INTENSITIES = {
   moderate: { label: 'Moderate', lo: 1.0, hi: 1.2, target: 1.1 },
   regular: { label: '4-5 days / week', lo: 1.5, hi: 1.5, target: 1.5 },
@@ -29,8 +30,9 @@ export function proteinCalc(p = {}) {
     baseKg = weightKg * (1 - bf / 100); estimated = true;
     baseLabel = `estimated lean mass ${r1(baseKg)} kg (${weightKg} kg at ${bf}% body fat)`;
   } else {
-    baseKg = weightKg * 0.8; estimated = true;
-    baseLabel = `estimated lean mass ${r1(baseKg)} kg (about 80% of ${weightKg} kg — add muscle mass or body fat % in Plan for a tighter number)`;
+    const sex=normalizeSex(p.sex); const frac=leanFraction(sex);
+    baseKg = weightKg * frac; estimated = true;
+    baseLabel = `estimated lean mass ${r1(baseKg)} kg (about ${Math.round(frac*100)}% of ${weightKg} kg${sex?` for ${sexLabel(sex).toLowerCase()} lifters`:''} — add muscle mass or body fat % in Plan for a tighter number)`;
   }
   const rangeLo = Math.round(baseKg * m.lo), rangeHi = Math.round(baseKg * m.hi);
   const trainerTarget = Math.round(baseKg * m.target);
@@ -52,7 +54,7 @@ export function proteinCalc(p = {}) {
   };
 }
 export function computeTargets(p = {}) {
-  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + 5;
+  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + bmrConstant(normalizeSex(p.sex));
   const activity = intensityOf(p) === 'intense' || p.gymDays >= 5 ? 1.65 : p.gymDays >= 3 ? 1.55 : 1.4;
   const tdee = bmr * activity;
   const calories = Math.round(p.goal === 'muscle-gain' ? tdee + 300 : p.goal === 'fat-loss' ? tdee - 450 : tdee);
@@ -65,7 +67,7 @@ export function computeTargets(p = {}) {
     protein, calories: { bmr: Math.round(bmr), activity, tdee: Math.round(tdee), adjustment: p.goal === 'muscle-gain' ? '+300 surplus for muscle gain' : p.goal === 'fat-loss' ? '-450 deficit for fat loss' : 'maintenance', target: calories },
     carbs: { fatG, target: carbsG, formula: `(${calories} kcal - protein ${protein.target}g x4 - fat ~${fatG}g x9) / 4 = ${carbsG}g` },
     water: { target: waterMl, formula: `${p.weightKg} kg x 40 ml = ${waterMl} ml` },
-    note: 'Trainer multipliers on muscle/lean mass, kept inside evidence bounds (see Sources). Estimates are labelled.',
+    note: 'Trainer multipliers on muscle/lean mass, kept inside evidence bounds (see Sources). Estimates are labelled.', sex: normalizeSex(p.sex),
   };
   return { calories, proteinG: protein.target, carbsG, waterMl, formula };
 }
@@ -101,7 +103,7 @@ export function whyCalories(profile) {
   const d = displayTargets(profile); const f = d.formula?.calories || d.estimate.formula.calories;
   return { title: 'Why these calories?', lines: [
     `Your target: ${d.calories} kcal/day${d.formula ? '' : ' (saved value; breakdown below is an estimate from your saved stats)'}.`,
-    `Resting burn (Mifflin-St Jeor): about ${f.bmr} kcal. With training activity x${f.activity}, daily burn is about ${f.tdee} kcal.`,
+    `Resting burn (Mifflin-St Jeor${profile.sex?`, ${sexLabel(normalizeSex(profile.sex)).toLowerCase()} formula`:''}): about ${f.bmr} kcal. With training activity x${f.activity}, daily burn is about ${f.tdee} kcal.`,
     `Goal adjustment: ${f.adjustment}.`,
     'Trainer view: gain slowly (about 0.25-0.5 kg/week) so most of it is muscle, not fat. If weight is flat for 2 weeks, add ~200 kcal; if it jumps fast, trim ~200.',
   ] };
