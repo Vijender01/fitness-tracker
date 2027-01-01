@@ -7,6 +7,7 @@ import Skeleton from '../../components/Skeleton';
 import {cachedJson} from '../../lib/clientCache';
 import { gentlerPlan, gentlerOrder } from '../../lib/nutrition';
 import { PROGRAMS, SOURCES, exerciseRef } from '../../lib/references';
+import { BODY_PARTS, bodyPartStats } from '../../lib/bodyParts';
 import { cueFor, nextSetAdvice, parseRange, speak, stopSpeaking, listVoices, startLine, restLine, restOverLine, finishLine, loggedLine } from '../../lib/coach';
 
 function targetReps(range) { const { lo, hi } = parseRange(range); return Math.round((lo + hi) / 2); }
@@ -75,6 +76,9 @@ export default function Workout() {
   const [profile, setProfile] = useState(null);
   const [customInfo, setCustomInfo] = useState(null); // {programName, rest} when active custom program drives today
   const [gentlerApplied, setGentlerApplied] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [chosen, setChosen] = useState(null); // body-part title when a one-off session is loaded
+  const [todayDay, setTodayDay] = useState(null);
   const origExercises = useRef(null);
   const gentle = gentlerPlan(profile);
   const iv = useRef(null);
@@ -116,7 +120,8 @@ export default function Workout() {
         setCustomInfo({ programName: j.customProgram.name, rest: false });
       } else if (j.customProgram && customDay && customDay.isRest) {
         setDay(d); setCustomInfo({ programName: j.customProgram.name, rest: true });
-      } else setDay(d); setProfile(j.profile); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
+      } else setDay(d);
+      setProfile(j.profile); setPrs(j.prs || {}); setRecs(j.recommendations || {}); setSessions(j.sessions || []);
       const h = {};
       (j.sessions || []).forEach(s => s.sets.forEach(x => {
         const k = `${x.exercise}#${x.setNo}`;
@@ -128,6 +133,8 @@ export default function Workout() {
     cachedJson('/api/adjustments').then(j => setAdjustments(j.adjustments || {})).catch(() => {});
   }, []);
   useEffect(() => () => { clearInterval(iv.current); stopSpeaking(); }, []);
+  useEffect(() => { try { if (new URLSearchParams(location.search).get('choose') === '1') setPicker(true); } catch {} }, []);
+  useEffect(() => { if (day && !todayDay && !chosen) setTodayDay(day); }, [day, todayDay, chosen]);
 
   function toggleVoice() {
     const v = !voice;
@@ -162,7 +169,7 @@ export default function Workout() {
       name, sets: sets.length, reps: `${Math.max(1, Math.min(...sets.map(x => x.reps)))}-${Math.max(...sets.map(x => x.reps))}`,
       restSec: sets[0].restSec || 90,
     })) });
-    setPhase('ready'); setMsg(`Repeating “${s.title}” — weights adjust from your last record and any drops.`);
+    setChosen(null); setPhase('ready'); setMsg(`Repeating “${s.title}” — weights adjust from your last record and any drops.`);
   }
   function postAdjustment(exercise, delta, reason) {
     if (!delta) return;
@@ -196,6 +203,18 @@ export default function Workout() {
     return ins;
   }
 
+  function choosePart(part) {
+    origExercises.current = part.exercises;
+    if (gentle) { setDay({ title: part.title, exercises: gentlerOrder(part.exercises) }); setGentlerApplied(true); }
+    else { setDay({ title: part.title, exercises: part.exercises }); setGentlerApplied(false); }
+    setChosen(part.title); setPicker(false); setPhase('ready');
+    setMsg(gentle ? `${part.title} loaded with gentler order (isolation first). Your saved plan is untouched — this is just for today.` : `${part.title} loaded for today. Your saved plan/program is untouched.`);
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
+  }
+  function backToToday() {
+    if (todayDay) setDay(todayDay);
+    setChosen(null); setGentlerApplied(false); setMsg('Back to today\'s planned workout.');
+  }
   function start() {
     setLogged([]); setStep(0); setStartedAt(Date.now()); setSummary(null); setMsg(''); setFeedback(null);
     if (steps[0]) { const ins = applyInstruction(steps[0], null); say(startLine(day.title, steps[0], ins)); }
@@ -302,6 +321,23 @@ export default function Workout() {
 
   if (!day) return <Skeleton title="Workout"/>;
 
+  if (phase === 'ready' && picker) return (
+    <div>
+      <p className="eyebrow" style={{ marginBottom: 0 }}>Train something else today</p>
+      <h1 style={{ marginTop: 4 }}>Choose <em>body part</em></h1>
+      <p className="muted">Pick what you want to hit — like Back + Biceps today. We load the exercises, your coach guides every set, and your saved plan/program stays exactly as it is.</p>
+      <div className="partgrid">
+        {BODY_PARTS.map(part => { const st = bodyPartStats(part); return (
+          <button key={part.id} className="partcard" onClick={() => choosePart(part)}>
+            <span className="particon" aria-hidden="true">{part.icon}</span>
+            <b>{part.title}</b>
+            <span className="muted">{part.focus}</span>
+            <span className="partmeta">{st.exercises} exercises · {st.sets} sets · ~{st.mins} min</span>
+          </button>); })}
+      </div>
+      <button className="ghost bigbtn" onClick={() => setPicker(false)}>← Back to {chosen || (todayDay ? todayDay.title : 'today\'s workout')}</button>
+    </div>);
+
   if (phase === 'ready') return (
     <div>
       <h1>{day.title}</h1>
@@ -331,7 +367,9 @@ export default function Workout() {
       {msg && <p>{msg}</p>}
       <div className="row" style={{ justifyContent: 'center', margin: '8px 0' }}>{voiceBtn}</div>
       {voicePicker}
+      {chosen && <div className="card" style={{ padding: '12px 18px' }}><p style={{ margin: '4px 0' }}>🎯 <b>{chosen}</b> — chosen by you for today. Your saved plan/program is untouched. <button className="ghost" style={{ minHeight: 44 }} onClick={backToToday}>Back to today’s plan</button></p></div>}
       <button className="bigbtn" onClick={start}>▶ Start Workout</button>
+      <button className="ghost bigbtn choosepart" onClick={() => setPicker(true)}>🎯 Choose body part — train something else</button>
       <button className="ghost bigbtn" onClick={() => saveTemplate({ title: day.title, exercises: day.exercises })}>💾 Save this workout</button>
 
       <div className="card"><h3>🛡️ Proven goal programs</h3>
@@ -343,7 +381,7 @@ export default function Workout() {
             <p className="muted">{pr.rules.join(' · ')}</p>
             <p className="muted">Sources: {pr.sourceIds.map(id=>{const so=SOURCES.find(x=>x.id===id);return so?<span key={id}><a href={so.url} target="_blank" rel="noreferrer">{so.name.split('—')[0].trim()} ↗</a>{' '}</span>:null;})}</p>
             <div className="row" style={{flexWrap:'wrap',gap:8}}>
-              {pr.days.map(d=><button key={d.title} className="ghost" style={{minHeight:48}} onClick={()=>{setDay(d);setMsg(pr.goal+' loaded — tap Start Workout.');window.scrollTo({top:0,behavior:'smooth'});}}>{d.title.replace(pr.goal+' — ','')}</button>)}
+              {pr.days.map(d=><button key={d.title} className="ghost" style={{minHeight:48}} onClick={()=>{setDay(d);setChosen(null);setMsg(pr.goal+' loaded — tap Start Workout.');window.scrollTo({top:0,behavior:'smooth'});}}>{d.title.replace(pr.goal+' — ','')}</button>)}
               <button className="ghost" style={{minHeight:48}} onClick={async()=>{for(const d of pr.days) await saveTemplate(d); setMsg(pr.goal+' saved to your workouts.');}}>💾 Save program</button>
             </div>
           </div>))}
@@ -353,7 +391,7 @@ export default function Workout() {
         {templates.length === 0 && <p className="muted">None yet — save today’s workout or add a preset below, then reopen it anytime.</p>}
         {templates.map(t => (
           <p key={t.id}><b>{t.title}</b> <span className="muted">{(t.exercises || []).length} exercises</span>{' '}
-            <button className="ghost" style={{ minHeight: 44 }} onClick={() => { setDay({ title: t.title, exercises: t.exercises }); setMsg(''); }}>Open</button>{' '}
+            <button className="ghost" style={{ minHeight: 44 }} onClick={() => { setDay({ title: t.title, exercises: t.exercises }); setChosen(null); setMsg(''); }}>Open</button>{' '}
             <button className="ghost" style={{ minHeight: 44 }} onClick={() => deleteTemplate(t.id)}>Delete</button></p>
         ))}
         <p className="muted">Add a preset:</p>

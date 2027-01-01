@@ -42,6 +42,7 @@ export default function Dashboard(){const[d,setD]=useState(null);const[w,setW]=u
  {day.exercises.map(e=><p key={e.name}>{e.name} — {e.sets} × {e.reps} · rest {e.restSec}s{d.recommendations?.[e.name]?` · 🎯 ${d.recommendations[e.name].weightKg} kg`:''}</p>)}
  {isCustomRest&&<p>🌙 Rest day in your program — recover, eat, sleep. Generated plan below only if you still want to train.</p>}
  <a href="/workout"><button className="bigbtn" style={{background:"#f7f1e3",color:"#16130e"}}>▶ Start Workout</button></a>
+ <a href="/workout?choose=1"><button className="bigbtn" style={{background:"transparent",color:"#f7f1e3",border:"2px solid rgba(247,241,227,.65)"}}>🎯 Choose body part — train something else</button></a>
  <p style={{margin:'4px 0'}}><a href="/program" style={{color:'#f7f1e3',fontWeight:700}}>🗓️ Edit my program</a></p></div>
  <div className="card"><h2>🧠 AI Coach{d.ai?.own&&<span className="muted"> · {d.ai.provider}</span>}</h2>
  <p><a href="/settings">{d.ai?.own?'Change model':'Use your own AI account'}</a></p>

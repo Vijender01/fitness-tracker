@@ -126,3 +126,13 @@ td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 .sk-demo{height:240px;width:100%;max-width:320px;margin:auto}
 @keyframes skshimmer{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.sk,.sheet{animation:none}button:active{transform:none}}
+
+/* Choose body part picker */
+.partgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.partcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:18px;min-height:148px;box-shadow:var(--shadow);color:inherit;font:inherit;cursor:pointer}
+.partcard b{font-family:var(--serif);font-size:21px;line-height:1.15}
+.partcard .muted{font-size:13px;line-height:1.35}
+.particon{font-size:28px;line-height:1}
+.partmeta{margin-top:auto;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.choosepart{border:2px dashed var(--accent)}
+@media(max-width:700px){.partgrid{grid-template-columns:1fr 1fr}.partcard{min-height:142px;padding:16px}}
