@@ -136,3 +136,14 @@ td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 .partmeta{margin-top:auto;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .choosepart{border:2px dashed var(--accent)}
 @media(max-width:700px){.partgrid{grid-template-columns:1fr 1fr}.partcard{min-height:142px;padding:16px}}
+
+/* Protein simulator */
+.proteinslider{width:100%;accent-color:var(--accent);height:36px;margin:8px 0 2px}
+.zonebar{position:relative;display:flex;height:10px;border-radius:99px;overflow:visible;margin:8px 0 4px}
+.zone{height:100%}
+.zone-low{background:#c0564a;border-radius:99px 0 0 99px}
+.zone-adequate{background:#d9a441}
+.zone-optimal{background:var(--accent)}
+.zone-more{background:var(--ring-track);border-radius:0 99px 99px 0}
+.zonemarker{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--text,#16130e);transform:translateX(-2px)}
+.zonelabels{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted)}

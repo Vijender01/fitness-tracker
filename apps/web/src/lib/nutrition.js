@@ -77,7 +77,9 @@ export function displayTargets(profile) {
   if (!profile) return null;
   const est = computeTargets(profile);
   return {
-    calories: profile.calories, proteinG: profile.proteinG, waterMl: profile.waterMl,
+    calories: profile.calories, proteinG: effectiveProteinG(profile),
+    recommendedProteinG: profile.proteinG, proteinOverrideG: profile.proteinOverrideG ?? null,
+    waterMl: profile.waterMl,
     carbsG: profile.carbsG ?? est.carbsG, carbsEstimated: profile.carbsG == null,
     formula: profile.proteinFormula || profile.plan?.explanations || null,
     estimate: est,
@@ -85,8 +87,10 @@ export function displayTargets(profile) {
 }
 export function whyProtein(profile) {
   const d = displayTargets(profile); const f = d.formula?.protein;
+  const overrideLine = d.proteinOverrideG != null
+    ? [`You set this target yourself in the Protein simulator (${d.proteinG}g vs recommended ${d.recommendedProteinG}g). Reset anytime there.`] : [];
   if (f) return { title: 'Why this protein target?', lines: [
-    `Your target: ${d.proteinG}g/day.`,
+    `Your target: ${d.proteinG}g/day.`, ...overrideLine,
     `Trainer rule: ${f.baseLabel} ${f.multiplierLabel} for ${f.intensityLabel.toLowerCase()} training.`,
     `Maths: ${f.formula}.`,
     ...(f.bounded ? [f.bounded] : []),
@@ -94,7 +98,7 @@ export function whyProtein(profile) {
   ] };
   const e = d.estimate.formula.protein;
   return { title: 'Why this protein target?', lines: [
-    `Your saved target is ${d.proteinG}g/day — it stays as saved until you re-save your Plan.`,
+    `Your saved target is ${d.proteinG}g/day — it stays as saved until you re-save your Plan.`, ...overrideLine,
     `Estimate with trainer rules: ${e.baseLabel} ${e.multiplierLabel} (${e.intensityLabel}) = ${e.formula}.`,
     'Add muscle mass / body fat % in Plan (optional) and save to recalculate from your real numbers.',
   ] };
@@ -193,4 +197,83 @@ export function gentlerOrder(exercises) {
   const iso = exercises.filter(e => ISOLATION.test(e.name));
   const rest = exercises.filter(e => !ISOLATION.test(e.name));
   return iso.length && rest.length ? [...iso, ...rest] : exercises;
+}
+
+// ---- Protein simulator (pure; shared by /protein page + API validation) ----
+// Evidence-shaped dose-response with diminishing returns: noticeable loss
+// below ~1.2 g/kg, near-optimal around 1.6 g/kg for muscle gain, little
+// extra beyond ~2.2 g/kg (ISSN/ACSM-style bounds already used above).
+// All outputs are labelled estimates, not promises or medical advice.
+export function effectiveProteinG(profile) {
+  if (!profile) return null;
+  const o = +profile.proteinOverrideG;
+  return Number.isFinite(o) && o > 0 ? Math.round(o) : profile.proteinG;
+}
+export function proteinRange(profile) {
+  const rec = Math.max(1, +profile?.proteinG || 100);
+  const w = Math.max(1, +profile?.weightKg || 70);
+  const min = Math.min(rec, Math.max(Math.round(rec * 0.4), Math.round(w * 0.8)));
+  const max = Math.max(rec, Math.min(Math.round(rec * 1.6), Math.round(w * 3.0)));
+  return { min, max, recommended: rec };
+}
+const proteinEffect = gPerKg => 1 - Math.exp(-1.35 * Math.max(0, gPerKg));
+export function proteinZone(profile, gPerKg) {
+  const maintain = profile?.goal === 'maintain';
+  const [tooLow, adequate, optimal] = maintain ? [0.8, 1.2, 1.6] : [1.2, 1.6, 2.2];
+  if (gPerKg < tooLow) return { key: 'low', label: 'Too low', tooLow, adequate, optimal };
+  if (gPerKg < adequate) return { key: 'adequate', label: 'Adequate', tooLow, adequate, optimal };
+  if (gPerKg <= optimal) return { key: 'optimal', label: 'Optimal', tooLow, adequate, optimal };
+  return { key: 'more', label: 'More than needed', tooLow, adequate, optimal };
+}
+export function simulateProtein(profile, grams) {
+  const w = Math.max(1, +profile.weightKg || 70);
+  const rec = Math.max(1, +profile.proteinG || 100);
+  const g = Math.round(grams);
+  const gPerKg = g / w, recPerKg = rec / w;
+  const ratio = proteinEffect(gPerKg) / proteinEffect(recPerKg); // vs recommended
+  const zone = proteinZone(profile, gPerKg);
+  const musclePacePct = Math.round(ratio * 100);
+  const recoveryScore = Math.min(100, Math.round(100 * proteinEffect(gPerKg) / proteinEffect(2.2)));
+  const strengthPacePct = Math.round(100 * (0.7 + 0.3 * ratio)); // training drives most of it
+  const satietyScore = Math.min(98, Math.round(40 + 30 * gPerKg));
+  const kcalDiff = (g - rec) * 4;
+  // Goal timeline (estimate at recommended vs chosen)
+  const rate = { beginner: 0.55, intermediate: 0.35, experienced: 0.22 }[profile.experience] || 0.35;
+  let goalLine, goalMonths = null, goalMonthsRec = null;
+  if (profile.goal === 'fat-loss') {
+    const leanShare = x => Math.min(0.40, Math.max(0.05, 0.05 + 0.45 * (1 - proteinEffect(x) / proteinEffect(2.0))));
+    const muscleLost = 5 * leanShare(gPerKg), muscleLostRec = 5 * leanShare(recPerKg);
+    goalLine = `Losing 5 kg: est. ${muscleLost.toFixed(1)} kg of it muscle (vs ${muscleLostRec.toFixed(1)} kg at recommended) — the rest fat.`;
+  } else if (profile.goal === 'maintain') {
+    goalLine = gPerKg >= 1.2
+      ? 'Enough to hold muscle comfortably while maintaining.'
+      : 'Below ~1.2 g/kg, holding muscle gets harder even at maintenance calories.';
+  } else if (profile.goal === 'strength') {
+    goalMonthsRec = 6; goalMonths = 6 / (strengthPacePct / 100);
+    goalLine = `Est. time to add ~10% to your main lifts: ${goalMonths.toFixed(1)} months (vs ${goalMonthsRec.toFixed(1)} at recommended).`;
+  } else {
+    goalMonthsRec = 3 / rate; goalMonths = goalMonthsRec / ratio;
+    goalLine = `Est. time to gain +3 kg muscle: ${goalMonths.toFixed(1)} months (vs ${goalMonthsRec.toFixed(1)} at recommended).`;
+  }
+  const verdict = zone.key === 'low'
+    ? 'Below what training needs — expect slower gains and recovery. Fine for a short stretch, costly as a habit.'
+    : zone.key === 'adequate'
+    ? 'Workable — most of the benefit is here, with a small pace cost vs recommended.'
+    : zone.key === 'optimal'
+    ? 'In the sweet spot — this is where extra protein stops adding much.'
+    : 'Past the point of extra benefit — harmless for most healthy lifters, but those calories usually work harder as carbs.';
+  return {
+    grams: g, gPerKg: Math.round(gPerKg * 100) / 100, recommended: rec,
+    recPerKg: Math.round(recPerKg * 100) / 100, pctOfRecommended: Math.round(g / rec * 100),
+    zone, musclePacePct, recoveryScore, strengthPacePct, satietyScore,
+    kcalDiff, carbSwapG: g - rec, fatSwapG: Math.round(kcalDiff / 9),
+    goalLine, goalMonths, goalMonthsRec, verdict,
+    why: { title: 'How this estimate works', lines: [
+      `Your recommended target is ${rec}g/day (${(recPerKg).toFixed(2)} g/kg) from your Plan — goal, training and body stats included.`,
+      'Muscle response to protein rises fast, then flattens: below ~1.2 g/kg gains and recovery drop noticeably, ~1.6 g/kg is near-optimal for building muscle, and beyond ~2.2 g/kg studies show little extra benefit. The slider follows that curve, so cutting from high to moderate costs little, while cutting low costs a lot.',
+      'Recovery and satiety scores scale with the same curve; strength pace moves less because training itself drives most strength progress. Timelines assume consistent training, sleep and total calories — protein is one lever, not the whole result.',
+      'Changing protein changes calories (4 kcal/g). To hold total calories, swap the difference with carbs (4 kcal/g) or fat (9 kcal/g) as shown.',
+      'Estimates only, for healthy adults — not medical advice. If you have a kidney or other health condition, check protein targets with your doctor.',
+    ] },
+  };
 }

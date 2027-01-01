@@ -56,6 +56,7 @@ model Profile {
   daysSinceLastWorkout Int?
   jointPainToday      String?
   sex                 String? // 'female' | 'male' | null (prefer not to say)
+  proteinOverrideG    Int?    // user-applied protein target from /protein simulator; null = recommended proteinG
   proteinFormula      Json?
   plan        Json
   updatedAt   DateTime @updatedAt
